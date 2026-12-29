@@ -488,6 +488,10 @@
     this.renderShamisenCanon(this.ctx);
 
     this.renderSpiritJudgmentVfx();
+
+    // Keep persistent cues below skill indicators and health bars.
+    if (!this.gameState.paused || !this.effectFrameTime) this.effectFrameTime = Date.now();
+    SustainedEffects.render(this, this.effectFrameTime, particleSystem.maxParticles > 44);
     
     // ? 皜脫???賜???蝷箏
     this.renderSkillIndicators();
@@ -10579,6 +10583,7 @@
         x: leap.endX,
         y: leap.startY,
         radius: leap.skill.arenaRadius,
+        vfxDuration: leap.skill.arenaDuration,
         expiresAt: now + leap.skill.arenaDuration
       };
       const hpBonus = Math.round(opponent.maxHp * (leap.skill.arenaHpBonusPercent || 0.2));
@@ -11662,6 +11667,16 @@
       const player = this.players[side];
       if (player?.fanForm?.baseSnapshot) this.endFanXiangyuForm(side, 'reset');
       else if (player?.fanForm) delete player.fanForm;
+      if (player) {
+        this.clearGladiatorArenaBuff(player);
+        player.gladiatorLeap = null;
+        player.isExecuting = false;
+        player.executionState = null;
+        if (player.flameGodBladeTimer) clearTimeout(player.flameGodBladeTimer);
+        player.flameGodBladeTimer = null;
+        if (player.iaiFlashTimer) clearTimeout(player.iaiFlashTimer);
+        player.iaiFlashTimer = null;
+      }
       if (player?.id === 'fanxiangyu') { player.fanInsight = 0; delete player.fanNormalRecast; delete player.fanNormalCooldown; }
     });
     // ?蔭????
@@ -11690,6 +11705,15 @@
       duration: 0,
       elapsed: 0
     };
+    // End active channels and summoned effects before reusing the arena.
+    this.effectFrameTime = 0;
+    this.gameState.shamisenCanon = {};
+    this.gameState.azureUlt = { player1: null, player2: null };
+    this.gameState.azureStrikes = [];
+    this.gameState.azureDischarge = null;
+    this.gameState.shadowMimic = { player1: null, player2: null };
+    this.gameState.gladiatorArena = null;
+    this.gameState.fireZones = [];
     this.gameState.shadowClones = { player1: [], player2: [] }; // ?? 皜?澈
     this.gameState.traps = []; // ? 皜?琿
     this.gameState.minions = []; // ?? 皜??
@@ -15854,6 +15878,7 @@
       // ?? 瘞游??曉摰喳摮?
       if (target.effects.waterShieldActive > now) {
         // ?脣??芣??瑞????瑕拿
+        if (damage > 0) target.effects.tideImpactAt = now;
         target.waterShieldStoredDamage = (target.waterShieldStoredDamage || 0) + damage;
         
         // 瘞游??曇◤?餅??寞?
