@@ -441,15 +441,6 @@
     // 共用戰鬥演出層：補足各流派普攻、技能與奧義的壓迫感。
     this.renderCombatFlourishes();
 
-    // ?? 皜脫????剜??寞? (?函摰嗡?敺?
-    ['player1', 'player2'].forEach(pid => {
-      const p = this.players[pid];
-      if (p && p.id === 'scorpion' && p._whipAnim) {
-        const opp = this.players[pid === 'player1' ? 'player2' : 'player1'];
-        this.renderScorpionWhipAttack(p, opp, pid);
-      }
-    });
-    
     // ?? 皜脫??蔣?澈 (?函摰嗡?敺????拐???
     this.renderShadowClones();
     
@@ -622,6 +613,7 @@
 
     // Guard against unusually fast attacks building an unbounded visual queue.
     if (flourishes.length > 10) flourishes.splice(0, flourishes.length - 10);
+    return flourishes[flourishes.length - 1];
   }
 
   // 基礎忍者的戰鬥筆觸各自獨立，避免所有角色最後都只剩同一種彩色圓環。
@@ -1192,6 +1184,14 @@
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+
+      if (effect.kind === 'basic' || effect.kind === 'basicHit') {
+        const detail = typeof particleSystem === 'undefined' || particleSystem.maxParticles > 44;
+        const draw = effect.kind === 'basic' ? BasicAttacks.swing : BasicAttacks.impact;
+        draw(ctx, effect, progress, detail);
+        ctx.restore();
+        return true;
+      }
 
       if (this.renderElementalCombatFlourish(ctx, effect, progress, fade)) {
         ctx.restore();
@@ -2822,61 +2822,8 @@
         
         this.ctx.shadowBlur = 0;
         this.ctx.restore();
-      } else if (projectile.type === 'rangerArrow') {
-        // ? 蝎暸???蝞剔皜脫?
-        this.ctx.save();
-        this.ctx.translate(projectile.x, projectile.y);
-        this.ctx.shadowColor = projectile.empowered ? '#FFD700' : '#4CAF50';
-        this.ctx.shadowBlur = projectile.empowered ? 12 : 6;
-        
-        // Arrow shaft
-        const grad = this.ctx.createLinearGradient(-10 * projectile.direction, 0, 10 * projectile.direction, 0);
-        grad.addColorStop(0, '#8D6E63');
-        grad.addColorStop(1, projectile.empowered ? '#FFD700' : '#4CAF50');
-        this.ctx.fillStyle = grad;
-        this.ctx.beginPath();
-        this.ctx.moveTo(14 * projectile.direction, 0);
-        this.ctx.lineTo(-8 * projectile.direction, -3);
-        this.ctx.lineTo(-8 * projectile.direction, 3);
-        this.ctx.closePath();
-        this.ctx.fill();
-        
-        // Arrow tip glow
-        if (projectile.empowered) {
-          this.ctx.fillStyle = 'rgba(255, 215, 0, 0.6)';
-          this.ctx.beginPath();
-          this.ctx.arc(8 * projectile.direction, 0, 5, 0, Math.PI * 2);
-          this.ctx.fill();
-        }
-        
-        this.ctx.shadowBlur = 0;
-        this.ctx.restore();
-      } else if (projectile.type === 'bloodBolt') {
-        // ?弩 銵憟???敶葡??
-        this.ctx.save();
-        this.ctx.translate(projectile.x, projectile.y);
-        this.ctx.shadowColor = '#FF1744';
-        this.ctx.shadowBlur = 10;
-        
-        const grad = this.ctx.createRadialGradient(0, 0, 2, 0, 0, 8);
-        grad.addColorStop(0, '#FF5252');
-        grad.addColorStop(0.6, '#B71C1C');
-        grad.addColorStop(1, 'rgba(183,28,28,0)');
-        this.ctx.fillStyle = grad;
-        this.ctx.beginPath();
-        this.ctx.arc(0, 0, 8, 0, Math.PI * 2);
-        this.ctx.fill();
-        
-        // Inner pulsing core
-        const pulse = 0.5 + Math.sin(Date.now() * 0.01) * 0.3;
-        this.ctx.globalAlpha = pulse;
-        this.ctx.fillStyle = '#FF1744';
-        this.ctx.beginPath();
-        this.ctx.arc(0, 0, 4, 0, Math.PI * 2);
-        this.ctx.fill();
-        
-        this.ctx.shadowBlur = 0;
-        this.ctx.restore();
+      } else if (projectile.type === 'rangerArrow' || projectile.type === 'bloodBolt') {
+        BasicAttacks.flight(this.ctx, projectile, Date.now());
       } else if (projectile.type === 'shamisenNote') {
         // Shamisen note projectile - hand-drawn music note with rich VFX
         this.ctx.save();
@@ -7353,72 +7300,6 @@
   }
 
   // ====================================================================
-  // ?? SCORPION BASIC ATTACK ??Whip with quadraticCurveTo animation
-  // ====================================================================
-  renderScorpionWhipAttack(player, opponent, playerId) {
-    const now = Date.now();
-    // Store whip animation state on the player
-    if (!player._whipAnim) return;
-
-    const anim = player._whipAnim;
-    const elapsed = now - anim.startTime;
-    const duration = 400; // 400ms whip animation
-
-    if (elapsed >= duration) {
-      player._whipAnim = null;
-      return;
-    }
-
-    const ctx = this.ctx;
-    const progress = elapsed / duration;
-
-    // Use stored attack direction for consistent whip animation
-    const dir = anim.direction || player.facing;
-
-    // Shoulder position
-    const shoulderX = player.position.x + (15 * dir);
-    const shoulderY = player.position.y - 35;
-
-    // End point: extends up to attack range in attack direction
-    const range = player.attackRange || 240;
-    const endX = player.position.x + (range * dir * Math.min(1, progress * 2));
-    const endY = player.position.y - 20;
-
-    // Control point ??animate for "whip snap" effect
-    // Curve up then snap straight
-    let controlY;
-    if (progress < 0.4) {
-      // Curving upward phase
-      controlY = shoulderY - 60 * (progress / 0.4);
-    } else {
-      // Snapping straight phase
-      controlY = shoulderY - 60 * (1 - (progress - 0.4) / 0.6);
-    }
-    const controlX = (shoulderX + endX) / 2;
-
-    ctx.save();
-    ctx.strokeStyle = '#8B0000';
-    ctx.lineWidth = 3;
-    ctx.shadowColor = '#FF0000';
-    ctx.shadowBlur = 6;
-    ctx.beginPath();
-    ctx.moveTo(shoulderX, shoulderY);
-    ctx.quadraticCurveTo(controlX, controlY, endX, endY);
-    ctx.stroke();
-
-    // Whip tip spark
-    if (progress > 0.3 && progress < 0.7) {
-      ctx.fillStyle = '#FF4444';
-      ctx.beginPath();
-      ctx.arc(endX, endY, 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.shadowBlur = 0;
-    ctx.restore();
-  }
-
-  // ====================================================================
   // ?? SCORPION executeSkill dispatch
   // ====================================================================
   executeScorpionSkill(playerId, skillCode) {
@@ -11200,27 +11081,6 @@
           ctx.stroke();
         }
       }
-      if (player.stephenAttackAt && now - player.stephenAttackAt < 270) {
-        const phase = (now - player.stephenAttackAt) / 270;
-        const facing = player.stephenAttackFacing || 1;
-        ctx.globalAlpha = 1 - phase;
-        ctx.lineCap = 'round';
-        if (player.stephenAttackForm === 'steak') {
-          // A short, heavy steak swipe rather than a generic energy slash.
-          ctx.strokeStyle = '#f3c18b'; ctx.lineWidth = 8 - phase * 5;
-          ctx.beginPath();
-          ctx.arc(x + facing * 20, y - 31, 23 + phase * 15, facing > 0 ? -1.3 : 0.2, facing > 0 ? 1.1 : 2.6);
-          ctx.stroke();
-          ctx.strokeStyle = '#713521'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(x + facing * 20, y - 31, 19 + phase * 15, facing > 0 ? -1.3 : 0.2, facing > 0 ? 1.1 : 2.6); ctx.stroke();
-        } else {
-          ctx.strokeStyle = '#d6dfdc'; ctx.lineWidth = 7 - phase * 4;
-          ctx.beginPath();
-          ctx.moveTo(x + facing * 18, y - 57);
-          ctx.bezierCurveTo(x + facing * 38, y - 65, x + facing * 42, y - 30, x + facing * (55 + phase * 17), y - 37);
-          ctx.stroke();
-        }
-      }
       if (player.stephenEatingUntil > now) {
         ctx.globalAlpha = 1;
         const remaining = Math.min(1, (player.stephenEatingUntil - now) / player.skills.normal.eatDuration);
@@ -12019,20 +11879,15 @@
                   ? 'gladiatorAttack'
                   : 'attack'
     );
-    if (player.id !== 'stephen') this.spawnCombatFlourish('swing', player, opponent, player.id === 'forgefire' || player.id === 'adjudicator' ? 1.35 : 1);
-    if (player.id === 'stephen') {
-      player.stephenAttackAt = now;
-      player.stephenAttackForm = player.stephenForm;
-      player.stephenAttackFacing = player.facing;
-    }
-    if (['fujin', 'katon', 'suijin', 'raijin', 'doton', 'kage', 'rei', 'dokusei', 'taijutsu', 'ranger', 'warlock', 'ronin', 'beastmaster', 'scorpion', 'adjudicator', 'exileblade', 'forgefire', 'puppeteer', 'azure_disciple', 'shamisen', 'gladiator'].includes(player.id) && typeof particleSystem !== 'undefined' && particleSystem) {
-      particleSystem.createElementalBasicAttackEffect(
-        player.id,
-        player.position.x,
-        player.position.y,
-        player.facing,
-        this.getMeleeRange(player)
-      );
+    const swing = this.spawnCombatFlourish('basic', player, opponent);
+    // Preserve the existing range queries, which also update talent zones.
+    const reach = ['stephen', 'yanghong', 'fanxiangyu'].includes(player.id)
+      ? (player.id === 'stephen' ? player.attackRange || 55 : 75) : this.getMeleeRange(player);
+    if (swing) {
+      swing.reach = player.id === 'shamisen' ? player.attackRange || 200 : reach;
+      swing.smoke = player.stephenForm === 'smoke';
+      swing.empowered = player.effects.empoweredShot > now;
+      swing.duration = player.isRanged ? 210 : player.isGolem ? 420 : Math.min(360, player.attackSpeed * .64);
     }
 
     // ? ???餅?嚗撠?撠
@@ -12126,50 +11981,7 @@
         noteDamage = passive.perfectDamage;
         this.addVisualEffect(player.position.x, player.position.y - 50, 'perfect_pitch', '🎶');
         this.addCombatLog(player.name + ' 觸發完美絕對音律！', playerId, 'status');
-        // Perfect pitch golden burst VFX
-        if (typeof particleSystem !== 'undefined' && particleSystem) {
-          // Golden flash ring expanding from player
-          particleSystem.particles.push({
-            x: player.position.x, y: player.position.y - 20,
-            radius: 5,
-            maxRadius: 50,
-            expandSpeed: 100,
-            color: '#FFD700',
-            life: 400,
-            maxLife: 400,
-            alpha: 0.7,
-            type: 'shamisen_wave_ring'
-          });
-          // Musical staff lines flash (5 horizontal lines)
-          for (let l = 0; l < 5; l++) {
-            particleSystem.particles.push({
-              x: player.position.x - 30,
-              y: player.position.y - 55 + l * 5,
-              width: 60,
-              color: '#FFD700',
-              life: 500,
-              maxLife: 500,
-              alpha: 0.6,
-              type: 'shamisen_staff_line'
-            });
-          }
-          // Rising sparkle notes
-          for (let i = 0; i < 6; i++) {
-            particleSystem.particles.push({
-              x: player.position.x + (Math.random() - 0.5) * 40,
-              y: player.position.y - 10,
-              vx: (Math.random() - 0.5) * 30,
-              vy: -60 - Math.random() * 40,
-              size: 14 + Math.random() * 8,
-              color: '#FFD700',
-              text: ['🎵', '🎶', '♪'][Math.floor(Math.random() * 3)],
-              life: 600 + Math.random() * 300,
-              maxLife: 900,
-              alpha: 1,
-              type: 'shamisen_note_trail'
-            });
-          }
-        }
+        if (swing) swing.perfect = true;
       }
 
       // Every fourth pluck is an accent beat. It intentionally uses a fixed
@@ -12194,7 +12006,7 @@
       this.damageEnemyPuppetInArea(playerId, player.position.x, player.position.y,
         player.attackRange || 200, noteDamage);
       if (dist <= (player.attackRange || 200)) {
-        const damageResult = this.dealDamage(opponent, noteDamage, playerId);
+        const damageResult = this.dealDamage(opponent, noteDamage, playerId, { basicVisual: true });
         if (damageResult && damageResult.hit) {
           if (isPerfectPitch && passive) {
             const kbDir = opponent.position.x > player.position.x ? 1 : -1;
@@ -12220,19 +12032,7 @@
         }
       }
 
-      // 音波擴散視覺效果
-      if (typeof particleSystem !== 'undefined' && particleSystem) {
-        particleSystem.particles.push({
-          x: player.position.x, y: player.position.y - 20,
-          radius: 5,
-          maxRadius: 200,
-          expandSpeed: 400,
-          color: isPerfectPitch ? '#FFD700' : isFourthBeat ? '#FF7EB6' : 'rgba(200,200,255,1)',
-          life: 300, maxLife: 300,
-          alpha: 0.45,
-          type: 'shamisen_wave_ring'
-        });
-      }
+      if (swing) swing.accent = isFourthBeat;
       return;
     }
     // ?? Check melee attack vs enemy minions (independent of opponent distance)
@@ -12249,7 +12049,7 @@
           this.gameState.azureVoltage[playerId] = 0;
           const dmg = player.passive?.dischargeDamage || 10;
           const stunMs = player.passive?.dischargeStun || 800;
-          const result = this.dealDamage(opponent, dmg, playerId);
+          const result = this.dealDamage(opponent, dmg, playerId, { basicVisual: true });
           if (result.hit) {
             opponent.effects.stunned = Math.max(opponent.effects.stunned || 0, now + stunMs);
             this.addVisualEffect(opponent.position.x, opponent.position.y, 'stun', '💫');
@@ -12280,7 +12080,7 @@
         const puppetRange = (player.attackRange || 60) + 20;
         if (puppetDist <= puppetRange && opponent.hp > 0) {
           const puppetDmg = player.passive?.puppetAttackDamage || 3;
-          const puppetHit = this.dealDamage(opponent, puppetDmg, playerId);
+          const puppetHit = this.dealDamage(opponent, puppetDmg, playerId, { basicVisual: true });
           if (puppetHit.hit) {
             puppet.storedDamage = (puppet.storedDamage || 0) + puppetDmg * (player.passive?.storedDamageRatio ?? (2 / 3));
           }
@@ -12300,6 +12100,10 @@
 
     const distance = Math.abs(player.position.x - opponent.position.x);
     const meleeRange = this.getMeleeRange(player) + (isForgeFireThirdStrike ? (player.passive?.thirdStrikeRangeBonus || 80) : 0);
+    if (swing) {
+      swing.third = isForgeFireThirdStrike;
+      swing.reach = meleeRange;
+    }
     const targetBonusRadius = Math.max(0, this.getCollisionRadius(opponent, 40) - 40);
     if (distance > meleeRange + targetBonusRadius) return;
     
@@ -12342,7 +12146,7 @@
           attackerRef.effects.counterAttack = 0;
         }
         
-        const result = gameRef.dealDamage(opponentRef, dmg, pid);
+        const result = gameRef.dealDamage(opponentRef, dmg, pid, { basicVisual: true });
         if (result.hit) {
           const side = pid === 'player1' ? 'player1' : 'player2';
           gameRef.addCombatLog(`${attackerRef.name} 被反擊命中！`, side, 'damage');
@@ -12473,7 +12277,7 @@
       // ?餅??????
       const whipDir = Math.sign(opponent.position.x - player.position.x) || player.facing;
       player.facing = whipDir;
-      player._whipAnim = { startTime: now, direction: whipDir };
+      if (swing) swing.facing = whipDir;
     }
     
     if (damageResult.hit) {
@@ -15076,20 +14880,6 @@
         }
       }
       
-      // ? 蝎暸???蝞剔憌??寞?
-      if (projectile.type === 'rangerArrow' && typeof particleSystem !== 'undefined' && particleSystem) {
-        if (Math.random() < 0.5) {
-          particleSystem.createRangerArrowTrailEffect(projectile.x, projectile.y);
-        }
-      }
-      
-      // ?弩 銵憟???敶?銵??
-      if (projectile.type === 'bloodBolt' && typeof particleSystem !== 'undefined' && particleSystem) {
-        if (Math.random() < 0.5) {
-          particleSystem.createBloodBoltTrailEffect(projectile.x, projectile.y);
-        }
-      }
-      
       // ?弩 銵??撠憌??寞?
       if (projectile.type === 'bloodShackle' && typeof particleSystem !== 'undefined' && particleSystem) {
         if (Math.random() < 0.5) {
@@ -15233,9 +15023,6 @@
         // ? 蝎暸???蝞剔?賭葉
         if (projectile.type === 'rangerArrow') {
           this.addCombatLog(`靈爆符命中敵人！`, ownerSide, 'damage');
-          if (typeof particleSystem !== 'undefined' && particleSystem) {
-            particleSystem.createRangerArrowHitEffect(projectile.x, projectile.y);
-          }
           // 強化箭要先結算這一箭的傷害，才在命中後強制解除防禦。
           // 因此敵人若本來正在防禦，這一箭仍會被擋下，但之後 2 秒不能再防禦。
           const targetId = target === this.players.player1 ? 'player1' : 'player2';
@@ -15266,10 +15053,7 @@
         // ?弩 銵憟???敶銝?- ?貉???
         if (projectile.type === 'bloodBolt') {
           this.addCombatLog(`靈爆符命中敵人！`, ownerSide, 'damage');
-          if (typeof particleSystem !== 'undefined' && particleSystem) {
-            particleSystem.createBloodBoltHitEffect(projectile.x, projectile.y);
-          }
-          this.dealDamage(target, projectile.damage, ownerSide);
+          this.dealDamage(target, projectile.damage, ownerSide, { basicVisual: true });
           // 鋡怠??貉?嚗?餃銝剖?敺?HP
           this.applyBloodHeal(projectile.owner, projectile.owner.attackHeal || 0, ownerSide);
           this.addVisualEffect(projectile.x, projectile.y, 'hit', '💥');
@@ -15904,11 +15688,12 @@
     this.triggerHitFlash(target);
     
     // ? ?萄遣憓撥?賭葉?寞?
+    const isBasicVisual = options.isBasicAttack || options.basicVisual;
     const isCritical = damage >= 15;
-    if (typeof particleSystem !== 'undefined' && particleSystem && particleSystem.createEnhancedHitEffect) {
+    if (!isBasicVisual && typeof particleSystem !== 'undefined' && particleSystem && particleSystem.createEnhancedHitEffect) {
       particleSystem.createEnhancedHitEffect(target.position.x, target.position.y, damage, isCritical);
     }
-    if (attacker && ['fujin', 'katon', 'suijin', 'raijin', 'doton', 'kage', 'rei', 'dokusei', 'taijutsu', 'ranger', 'warlock', 'ronin', 'beastmaster', 'scorpion', 'adjudicator', 'exileblade', 'forgefire', 'puppeteer', 'azure_disciple', 'shamisen'].includes(attacker.id) && typeof particleSystem !== 'undefined' && particleSystem) {
+    if (!isBasicVisual && attacker && ['fujin', 'katon', 'suijin', 'raijin', 'doton', 'kage', 'rei', 'dokusei', 'taijutsu', 'ranger', 'warlock', 'ronin', 'beastmaster', 'scorpion', 'adjudicator', 'exileblade', 'forgefire', 'puppeteer', 'azure_disciple', 'shamisen'].includes(attacker.id) && typeof particleSystem !== 'undefined' && particleSystem) {
       particleSystem.createElementalImpactEffect(attacker.id, target.position.x, target.position.y);
     }
     
@@ -15925,7 +15710,9 @@
     
     this.addDamageNumber(target.position.x, target.position.y, damage, damageType);
     if (attacker && attacker !== target) {
-      this.spawnCombatFlourish('impact', attacker, target, damage >= 15 ? 1.45 : damage >= 10 ? 1.15 : 0.9);
+      const kind = isBasicVisual ? 'basicHit' : 'impact';
+      const impact = this.spawnCombatFlourish(kind, attacker, target, damage >= 15 ? 1.45 : damage >= 10 ? 1.15 : 0.9);
+      if (impact && kind === 'basicHit') impact.duration = 195;
     }
     result.hit = true;
     this.dropYangCoin(attacker, target);
