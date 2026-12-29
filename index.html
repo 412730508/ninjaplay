@@ -63,6 +63,7 @@
     }
     </script>
     
+    <link rel="preload" as="image" href="assets/emerald-prairie.webp">
     <link rel="stylesheet" href="ninjaStyles.css?v=hidden-screen-fix-1">
     
     <!-- 🔍 Canonical URL -->
@@ -367,10 +368,11 @@
     <script src="balance.js?v=nov-20-skill-tuning-1"></script>
     <script src="talents.js?v=nov-05-balance-035-1"></script>
     <script src="particleSystem.js?v=motion-vfx-2"></script>
-    <script src="sustainedEffects.js?v=live-1"></script>
-    <script src="mapSystem.js?v=dojo-arena-atmosphere-1"></script>
+    <script src="rangerEffects.js?v=grove-1"></script>
+    <script src="sustainedEffects.js?v=grove-1"></script>
+    <script src="mapSystem.js?v=grove-1"></script>
     <script src="stickmanAnimator.js?v=nov-06-fan-update-1"></script>
-    <script src="gameEngine.js?v=live-1"></script>
+    <script src="gameEngine.js?v=grove-1"></script>
     <script src="aiController.js?v=oct-27-kage-cpu-1"></script>
     <script>
         // 全局遊戲引擎實例
@@ -2089,6 +2091,14 @@
                     map.background.call(mapSystem, previewCtx, 1200, 600);
                     
                     previewCtx.restore();
+                    if (id === 'grassland' && !mapSystem.prairie.complete) {
+                        mapSystem.prairie.addEventListener('load', () => {
+                            previewCtx.save();
+                            previewCtx.scale(.6, .6);
+                            map.background.call(mapSystem, previewCtx, 1200, 600);
+                            previewCtx.restore();
+                        }, { once: true });
+                    }
                 }
                 
                 // 🔧 創建地圖卡片HTML
@@ -2104,7 +2114,7 @@
                 mapPreview.appendChild(iconOverlay);
 
                 const mapAtmosphere = {
-                    grassland: '日光與長風',
+                    grassland: '松風與雲瀑',
                     forest: '古樹與薄霧',
                     castle: '月影與屋瓦',
                     ship: '浪潮與晚霞',

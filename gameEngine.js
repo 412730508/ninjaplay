@@ -2485,37 +2485,26 @@
     
     if (player.effects.lightningGuard > now) {
       this.ctx.fillStyle = '#B388FF';
-      this.ctx.fillText('雷電護盾', x, effectY);
-      effectY -= 15;
-      // 蝝恍?啁???
       this.ctx.save();
-      this.ctx.strokeStyle = `rgba(179, 136, 255, ${0.4 + Math.sin(now * 0.008) * 0.3})`;
-      this.ctx.lineWidth = 2;
-      this.ctx.beginPath();
-      this.ctx.arc(x, y - 30, 35 + Math.sin(now * 0.006) * 5, 0, Math.PI * 2);
-      this.ctx.stroke();
+      this.ctx.font = 'bold 12px system-ui';
+      this.ctx.strokeStyle = '#141139';
+      this.ctx.lineWidth = 3;
+      this.ctx.strokeText('雷電護盾', x, effectY - 57);
+      this.ctx.fillText('雷電護盾', x, effectY - 57);
       this.ctx.restore();
+      effectY -= 15;
     }
     
     if (player.effects.snowballBuff > now && player.effects.snowballCharges > 0) {
       this.ctx.fillStyle = '#80DEEA';
-      this.ctx.fillText(`雪球 x${player.effects.snowballCharges}`, x, effectY);
+      this.ctx.save();
+      this.ctx.font = 'bold 12px system-ui';
+      this.ctx.strokeStyle = '#141139';
+      this.ctx.lineWidth = 3;
+      this.ctx.strokeText(`雪球 x${player.effects.snowballCharges}`, x, effectY - 57);
+      this.ctx.fillText(`雪球 x${player.effects.snowballCharges}`, x, effectY - 57);
+      this.ctx.restore();
       effectY -= 15;
-      // 蝜芾ˊ頠??芰?
-      const sbCount = player.effects.snowballCharges;
-      for (let i = 0; i < sbCount; i++) {
-        const angle = (now * 0.003) + (i * (Math.PI * 2 / sbCount));
-        const sbX = x + Math.cos(angle) * 30;
-        const sbY = (y - 30) + Math.sin(angle) * 15;
-        this.ctx.save();
-        this.ctx.fillStyle = '#B3E5FC';
-        this.ctx.shadowColor = '#80DEEA';
-        this.ctx.shadowBlur = 8;
-        this.ctx.beginPath();
-        this.ctx.arc(sbX, sbY, 5, 0, Math.PI * 2);
-        this.ctx.fill();
-        this.ctx.restore();
-      }
     }
     
     if (player.effects.rangerSpeedBuff > now) {
@@ -2582,115 +2571,8 @@
       effectY -= 15;
     }
     
-    // 霅瑞泵?∠??豢???
-    if (player.effects.talismanState && player.effects.talismanState.phase === 'cycling') {
-      const talisman = player.effects.talismanState;
-      const cardDefs = {
-        red:    { bg: '#5C1100', border: '#FF5722', icon: '#FF8A50', glow: '#FF5722' },
-        purple: { bg: '#1A0845', border: '#CE93D8', icon: '#CE93D8', glow: '#B388FF' },
-        blue:   { bg: '#002244', border: '#40C4FF', icon: '#80D8FF', glow: '#40C4FF' }
-      };
-      const cw = 22, ch = 30, gap = 30;
-      const totalW = (talisman.colors.length - 1) * gap;
-      const startCardX = x - totalW / 2;
-
-      this.ctx.save();
-      for (let i = 0; i < talisman.colors.length; i++) {
-        const c = talisman.colors[i];
-        const def = cardDefs[c];
-        const isSelected = i === talisman.currentIndex;
-        const cx = startCardX + i * gap;
-        const scale = isSelected ? 1.35 : 1;
-        const w = cw * scale;
-        const h = ch * scale;
-        const cardX = cx - w / 2;
-        const cardY = effectY - (isSelected ? h + 8 : h + 4);
-
-        this.ctx.save();
-        if (isSelected) {
-          this.ctx.shadowColor = def.glow;
-          this.ctx.shadowBlur = 20;
-        }
-        // Card background
-        this.ctx.fillStyle = isSelected ? def.bg : 'rgba(15,15,25,0.8)';
-        this.ctx.strokeStyle = isSelected ? def.border : 'rgba(100,100,120,0.5)';
-        this.ctx.lineWidth = isSelected ? 2.5 : 1.5;
-        // Rounded rect
-        const r = 3;
-        this.ctx.beginPath();
-        this.ctx.moveTo(cardX + r, cardY);
-        this.ctx.lineTo(cardX + w - r, cardY);
-        this.ctx.quadraticCurveTo(cardX + w, cardY, cardX + w, cardY + r);
-        this.ctx.lineTo(cardX + w, cardY + h - r);
-        this.ctx.quadraticCurveTo(cardX + w, cardY + h, cardX + w - r, cardY + h);
-        this.ctx.lineTo(cardX + r, cardY + h);
-        this.ctx.quadraticCurveTo(cardX, cardY + h, cardX, cardY + h - r);
-        this.ctx.lineTo(cardX, cardY + r);
-        this.ctx.quadraticCurveTo(cardX, cardY, cardX + r, cardY);
-        this.ctx.closePath();
-        this.ctx.fill();
-        this.ctx.stroke();
-
-        this.ctx.shadowBlur = 0;
-        const iconAlpha = isSelected ? 1 : 0.4;
-        this.ctx.globalAlpha = iconAlpha;
-
-        if (c === 'red') {
-          // ?怎銝?敶?
-          this.ctx.fillStyle = def.icon;
-          this.ctx.beginPath();
-          this.ctx.moveTo(cx, cardY + h * 0.18);
-          this.ctx.lineTo(cx + w * 0.32, cardY + h * 0.82);
-          this.ctx.lineTo(cx - w * 0.32, cardY + h * 0.82);
-          this.ctx.closePath();
-          this.ctx.fill();
-          if (isSelected) {
-            this.ctx.fillStyle = '#FFD740';
-            this.ctx.beginPath();
-            this.ctx.moveTo(cx, cardY + h * 0.30);
-            this.ctx.lineTo(cx + w * 0.15, cardY + h * 0.74);
-            this.ctx.lineTo(cx - w * 0.15, cardY + h * 0.74);
-            this.ctx.closePath();
-            this.ctx.fill();
-          }
-        } else if (c === 'purple') {
-          // ?
-          this.ctx.fillStyle = def.icon;
-          this.ctx.beginPath();
-          this.ctx.moveTo(cx + w * 0.12, cardY + h * 0.13);
-          this.ctx.lineTo(cx - w * 0.18, cardY + h * 0.52);
-          this.ctx.lineTo(cx + w * 0.06, cardY + h * 0.52);
-          this.ctx.lineTo(cx - w * 0.12, cardY + h * 0.87);
-          this.ctx.lineTo(cx + w * 0.18, cardY + h * 0.48);
-          this.ctx.lineTo(cx - w * 0.06, cardY + h * 0.48);
-          this.ctx.closePath();
-          this.ctx.fill();
-        } else if (c === 'blue') {
-          // ?唳?勗耦
-          this.ctx.fillStyle = def.icon;
-          this.ctx.beginPath();
-          this.ctx.moveTo(cx, cardY + h * 0.13);
-          this.ctx.lineTo(cx + w * 0.36, cardY + h * 0.5);
-          this.ctx.lineTo(cx, cardY + h * 0.87);
-          this.ctx.lineTo(cx - w * 0.36, cardY + h * 0.5);
-          this.ctx.closePath();
-          this.ctx.fill();
-          if (isSelected) {
-            this.ctx.fillStyle = 'rgba(255,255,255,0.35)';
-            this.ctx.beginPath();
-            this.ctx.moveTo(cx, cardY + h * 0.20);
-            this.ctx.lineTo(cx + w * 0.18, cardY + h * 0.5);
-            this.ctx.lineTo(cx, cardY + h * 0.80);
-            this.ctx.lineTo(cx - w * 0.18, cardY + h * 0.5);
-            this.ctx.closePath();
-            this.ctx.fill();
-          }
-        }
-        this.ctx.globalAlpha = 1;
-        this.ctx.restore();
-      }
-      this.ctx.restore();
-      effectY -= 44;
+    if (player.effects.talismanState?.phase === 'cycling') {
+      RangerEffects.chooser(this.ctx, Math.max(68, Math.min(this.canvas.width - 68, x)), Math.max(70, effectY - 90), player.effects.talismanState, player.skills.normal.cycleInterval, now);
     }
   }
 
@@ -14064,6 +13946,7 @@
 
     if (typeof particleSystem !== 'undefined' && particleSystem &&
         skill.code !== SKILL_CODES.GLADIATOR_CAESAR && skill.code !== SKILL_CODES.IAI_FLASH &&
+        skill.code !== SKILL_CODES.ELF_TALISMAN &&
         (skill.code !== SKILL_CODES.PHANTOM_SWAP || puppetBefore)) {
       const puppet = this.gameState.puppet[playerId];
       const endX = skill.code === SKILL_CODES.PUPPET_DEPLOY && puppet?.active ? puppet.x : player.position.x;
@@ -14663,8 +14546,7 @@
         lastCycleTime: now,
         colors: skill.talismanColors
       };
-      this.addCombatLog(`${player.name} ?? 蝎暸?摰風蝚佗?`, playerSide, 'skill');
-      this.addVisualEffect(player.position.x, player.position.y, 'talisman_start', '💫');
+      this.addCombatLog('精靈守護符輪轉中，再按一次選定。', playerSide, 'skill');
       // Don't consume cooldown on first press - handled by useSkill override
       return;
     }
@@ -14686,6 +14568,7 @@
           ownerId: playerId,
           x: zoneX,
           y: player.position.y,
+          startedAt: now,
           radius: red.zoneRadius,
           expiresAt: now + red.zoneDuration,
           damage: red.damage,
@@ -14693,11 +14576,7 @@
           fearDistance: red.fearDistance,
           lastTick: now
         });
-        this.addCombatLog(`命中敵人！`, playerSide, 'damage');
-        this.addVisualEffect(zoneX, player.position.y, 'fire_zone', '🔥');
-        if (typeof particleSystem !== 'undefined' && particleSystem) {
-          particleSystem.createFearFireZoneEffect(zoneX, player.position.y);
-        }
+        this.addCombatLog('恐懼火焰展開！', playerSide, 'skill');
         break;
       }
       case 'purple': {
@@ -14706,10 +14585,6 @@
         player.effects.lightningGuard = now + purple.duration;
         player.effects.lightningGuardFlatDR = purple.flatReduction;
         this.addCombatLog(`雷電守護激活！`, playerSide, 'status');
-        this.addVisualEffect(player.position.x, player.position.y, 'lightning_guard', '⚡');
-        if (typeof particleSystem !== 'undefined' && particleSystem) {
-          particleSystem.createLightningGuardEffect(player.position.x, player.position.y);
-        }
         break;
       }
       case 'blue': {
@@ -14718,10 +14593,6 @@
         player.effects.snowballBuff = now + blue.duration;
         player.effects.snowballCharges = blue.snowballCharges;
         this.addCombatLog(`雪球附魔激活！下次攻擊發射雪球！`, playerSide, 'status');
-        this.addVisualEffect(player.position.x, player.position.y, 'snowball_buff', '❄️');
-        if (typeof particleSystem !== 'undefined' && particleSystem) {
-          particleSystem.createEnchantOrbEffect(player.position.x, player.position.y);
-        }
         break;
       }
     }
@@ -15128,43 +14999,10 @@
 
   // 嚙?皜脫??怎???
   renderFireZones() {
-    if (!this.gameState.fireZones || this.gameState.fireZones.length === 0) return;
-    const ctx = this.ctx;
     const now = Date.now();
-    
-    this.gameState.fireZones.forEach(zone => {
-      const remaining = zone.expiresAt - now;
-      const alpha = Math.min(1, remaining / 1000); // fade out in last second
-      
-      ctx.save();
-      ctx.globalAlpha = alpha * 0.6;
-      
-      // ?怎摨漣??
-      const gradient = ctx.createRadialGradient(zone.x, zone.y + 20, 0, zone.x, zone.y + 20, zone.radius + 40);
-      gradient.addColorStop(0, 'rgba(255, 87, 34, 0.8)');
-      gradient.addColorStop(0.5, 'rgba(255, 152, 0, 0.4)');
-      gradient.addColorStop(1, 'rgba(255, 87, 34, 0)');
-      ctx.fillStyle = gradient;
-      ctx.beginPath();
-      ctx.arc(zone.x, zone.y + 20, zone.radius + 40, 0, Math.PI * 2);
-      ctx.fill();
-      
-      // ?怎蝎??
-      for (let i = 0; i < 8; i++) {
-        const fx = zone.x + (Math.sin(now * 0.005 + i * 1.2) * zone.radius);
-        const fy = zone.y + 15 - Math.abs(Math.sin(now * 0.008 + i)) * 30;
-        const size = 4 + Math.sin(now * 0.01 + i) * 2;
-        ctx.fillStyle = i % 2 === 0 ? '#FF5722' : '#FFC107';
-        ctx.shadowColor = '#FF5722';
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        ctx.arc(fx, fy, size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      
-      ctx.shadowBlur = 0;
-      ctx.restore();
-    });
+    for (const zone of this.gameState.fireZones || []) {
+      RangerEffects.fire(this.ctx, zone, now, particleSystem.maxParticles > 44);
+    }
   }
 
   // 嚙踢??靽桀儔嚗溶??createProjectile ?寞?
@@ -15928,7 +15766,9 @@
         
         reflectAttacker.hp = Math.max(0, reflectAttacker.hp - reflectDmg);
         this.addDamageNumber(reflectAttacker.position.x, reflectAttacker.position.y, reflectDmg, 'skill');
-        this.addVisualEffect(reflectAttacker.position.x, reflectAttacker.position.y, 'lightning_reflect', '⚡');
+        target.effects.rangerReflection = {
+          at: now, x: reflectAttacker.position.x, y: reflectAttacker.position.y
+        };
         
         // ?拇??餅???
         reflectAttacker.effects.stunned = now + reflectStun;
@@ -16020,6 +15860,7 @@
         // 撱箇?憌??芰?閬死??
         this.gameState.effects.push({
           type: 'snowball_fly',
+          origin: typeof RangerEffects === "undefined" ? { ...attacker2.position } : RangerEffects.orbit(attacker2, attacker2.effects.snowballCharges, now),
           startX: attacker2.position.x,
           startY: attacker2.position.y - 30,
           targetRef: target,
@@ -16037,7 +15878,8 @@
             : snowDmg;
           targetRef.hp = Math.max(0, targetRef.hp - effectiveSnowballDamage);
           gameRef.addDamageNumber(targetRef.position.x, targetRef.position.y, effectiveSnowballDamage, 'skill');
-          gameRef.addVisualEffect(targetRef.position.x, targetRef.position.y, 'snowball_hit', '❄️');
+          gameRef.gameState.effects.push({ type: 'frost_break', x: targetRef.position.x,
+            y: targetRef.position.y - 20, startTime: Date.now(), duration: 300 });
           gameRef.addCombatLog(`冰雪擊中敵人！造成${snowDmg}傷害！`, atkSide, 'damage');
           
           if (typeof particleSystem !== 'undefined' && particleSystem) {
@@ -16811,7 +16653,7 @@
       }
 
       // 皜????
-      const nonTimestampEffects = ['poisonStacks', 'rangerPassiveCount', 'snowballCharges', 'fearDirection', 'fearStartX', 'lightningGuardFlatDR', 'talismanState', 'bloodShield', 'yangHongShield', 'yangHongShieldUntil', 'bloodTether', 'bloodCurseTether', 'slowMultiplier', 'waterShieldSpeedPercent', 'talentMoveMultiplier', 'talentFixedSpeedValue', 'talentAttackRangeBonus', 'afterglowDamageReduction', 'beatEchoHits', 'beatEchoSpeed']; // ??甈?銝???喉?銝?冽???頛???
+      const nonTimestampEffects = ['tideImpactAt', 'rangerReflection', 'poisonStacks', 'rangerPassiveCount', 'snowballCharges', 'fearDirection', 'fearStartX', 'lightningGuardFlatDR', 'talismanState', 'bloodShield', 'yangHongShield', 'yangHongShieldUntil', 'bloodTether', 'bloodCurseTether', 'slowMultiplier', 'waterShieldSpeedPercent', 'talentMoveMultiplier', 'talentFixedSpeedValue', 'talentAttackRangeBonus', 'afterglowDamageReduction', 'beatEchoHits', 'beatEchoSpeed']; // ??甈?銝???喉?銝?冽???頛???
       Object.keys(player.effects).forEach(effect => {
         if (nonTimestampEffects.includes(effect)) return;
         if (player.effects[effect] < now && player.effects[effect] > 0) {
@@ -17551,56 +17393,9 @@
         }
       }
 
-      // ?? ?芰?憌??寞?
-      if (effect.type === 'snowball_fly') {
-        const elapsed = now - effect.startTime;
-        const progress = Math.min(elapsed / effect.duration, 1);
-        const eased = 1 - Math.pow(1 - progress, 2); // ease-out
-        // ?格?雿蔭?單?餈質馱
-        const endX = effect.targetRef ? effect.targetRef.position.x : effect.startX;
-        const endY = effect.targetRef ? effect.targetRef.position.y - 20 : effect.startY;
-        const curX = effect.startX + (endX - effect.startX) * eased;
-        const curY = effect.startY + (endY - effect.startY) * eased - Math.sin(progress * Math.PI) * 25;
-        
-        ctx.save();
-        // 撠曇楚
-        ctx.globalAlpha = 0.3 * (1 - progress);
-        ctx.strokeStyle = '#B3E5FC';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(effect.startX, effect.startY);
-        ctx.lineTo(curX, curY);
-        ctx.stroke();
-        
-        // ?芰??祇?
-        ctx.globalAlpha = 1 - progress * 0.3;
-        ctx.fillStyle = '#E1F5FE';
-        ctx.shadowColor = '#80DEEA';
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        ctx.arc(curX, curY, 7, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // ?芰??批?
-        ctx.fillStyle = '#FFFFFF';
-        ctx.shadowBlur = 0;
-        ctx.beginPath();
-        ctx.arc(curX - 2, curY - 2, 3, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // 撠?梁?摮?
-        for (let i = 0; i < 3; i++) {
-          const trailProgress = Math.max(0, eased - 0.1 * (i + 1));
-          const tx = effect.startX + (endX - effect.startX) * trailProgress;
-          const ty = effect.startY + (endY - effect.startY) * trailProgress - Math.sin(trailProgress * Math.PI) * 25;
-          ctx.globalAlpha = 0.5 * (1 - progress) * (1 - i * 0.3);
-          ctx.fillStyle = '#B3E5FC';
-          ctx.beginPath();
-          ctx.arc(tx + (Math.random() - 0.5) * 6, ty + (Math.random() - 0.5) * 6, 2 + Math.random(), 0, Math.PI * 2);
-          ctx.fill();
-        }
-        
-        ctx.restore();
+      if (effect.type === 'snowball_fly') RangerEffects.snowball(ctx, effect, now);
+      if (effect.type === 'frost_break') {
+        RangerEffects.shatter(ctx, effect.x, effect.y, Math.min(1, (now - effect.startTime) / effect.duration));
       }
 
       // ?爸 撌函?格撘抒??寞?

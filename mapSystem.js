@@ -4,7 +4,7 @@ class MapSystem {
       grassland: {
         id: 'grassland',
         name: '青翠草原',
-        description: '微風輕拂的廣闊草原，最適合忍者對決的經典場地',
+        description: '古松與朱紅鳥居守望山谷，長風吹過銀白草穗。',
         icon: '🌿',
         background: this.renderGrasslandVista,
         groundColor: '#8FBC8F',
@@ -59,6 +59,10 @@ class MapSystem {
     
     this.currentMap = 'grassland';
     this.tournamentDojoImage = null;
+    if (typeof Image !== 'undefined') {
+      this.prairie = new Image();
+      this.prairie.src = 'assets/emerald-prairie.webp';
+    }
   }
 
   stableNoise(index, seed = 0) {
@@ -93,6 +97,91 @@ class MapSystem {
   }
 
   renderGrasslandVista(ctx, width, height) {
+    const image = this.prairie;
+    if (!image?.naturalWidth || !image.complete) {
+      this.renderGrasslandFallback(ctx, width, height);
+      return;
+    }
+    const detail = typeof particleSystem === 'undefined' || particleSystem.maxParticles > 44;
+    const t = performance.now() / 1000;
+    ctx.save();
+    ctx.drawImage(image, 0, 0, width, height);
+    ctx.scale(width / 1400, height / 700);
+    ctx.lineCap = 'round';
+
+    // Short strokes of white water follow the two cliff faces in the painting.
+    if (detail) {
+      ctx.lineWidth = 1.3;
+      for (let i = 0; i < 14; i++) {
+        const u = (t * .92 + i * .376) % 1;
+        const left = i < 6;
+        const x = (left ? 405 : 767) + i % 6 * 5 + (left ? 9 : -10) * u;
+        const y = (left ? 348 : 317) + u * 38;
+        ctx.strokeStyle = 'rgba(242,255,255,' + .56 * Math.sin(u * Math.PI) + ')';
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (left ? 1 : -1), y + 9); ctx.stroke();
+      }
+      for (let i = 0; i < 9; i++) {
+        const k = Math.sin(2.3 * t + i * 9);
+        ctx.fillStyle = 'rgba(255,255,240,' + (.39 + k * .36) + ')';
+        ctx.fillRect(572 + (i * 41) % 102 + 4 * k, 415 + (i * 17) % 24, 8 + k * 5, 1.2);
+      }
+    }
+
+    // A flight of swallows crosses the gap in the clouds.
+    const drift = ((t * 49) % 2100) - 350;
+    ctx.fillStyle = '#255470c9';
+    for (let i = 0; i < 5; i++) {
+      const x = drift - i * 32, y = 172 + 22 * Math.sin(i * 2 + t * .5) - i * 5;
+      if (x < -20 || x > 1420) continue;
+      const flap = 4 * Math.sin(t * 6.5 + i * 1.8) - 3;
+      ctx.beginPath(); ctx.moveTo(x - 10, y + flap);
+      ctx.quadraticCurveTo(x - 4, y - 3, x, y);
+      ctx.quadraticCurveTo(x + 4, y - 3, x + 9, y + flap);
+      ctx.quadraticCurveTo(x + 4, y, x, y + 3);
+      ctx.quadraticCurveTo(x - 4, y, x - 10, y + flap); ctx.fill();
+    }
+
+    // One shared travelling gust moves the meadow, loose petals and silvergrass.
+    const gust = t * 2.35;
+    for (let band = 0; band < 3; band++) {
+      ctx.beginPath();
+      for (let i = 0; i < (detail ? 60 : 28); i++) {
+        const x = (i * 223 + band * 157) % 1400;
+        const y = 449 + band * 27 + i % 9;
+        const breeze = Math.sin(gust - x * .015 + band) * .5 + .5;
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + 5, y, x + 10 + breeze * 18, y - 3 - 3 * breeze);
+      }
+      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = band === 0 ? '#fbffa083' : '#fff9a950';
+      ctx.stroke();
+    }
+    const count = detail ? 23 : 11;
+    for (let i = 0; i < count; i++) {
+      const x = (i * 369) % 1400;
+      const y = 637 + i % 5 * 13;
+      const bend = 42 + 13 * Math.sin(gust - x * .012) + 4 * Math.cos(t * 4 + i);
+      const h = 41 + i % 4 * 6;
+      ctx.strokeStyle = '#d2dc84ad'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 15, y - h * .74, x + bend, y - h); ctx.stroke();
+      ctx.fillStyle = '#fff8c7cc'; ctx.beginPath();
+      ctx.moveTo(x + bend, y - h);
+      ctx.quadraticCurveTo(x + bend + 11, y - h - 11, x + bend + 28, y - h - 10);
+      ctx.quadraticCurveTo(x + bend + 12, y - h - 6, x + bend, y - h); ctx.fill();
+    }
+    for (let i = 0; i < (detail ? 13 : 6); i++) {
+      const x = ((t * (78 + i * 4) + 257 * i) % 1500) - 50;
+      const y = 205 + (i * 97) % 242 + Math.sin(x * .012 + i) * 30 + 16 * Math.sin(gust + i);
+      ctx.beginPath();
+      ctx.ellipse(x, y, 3 + i % 3, 1.4 + Math.sin(t * 4 + i), Math.sin(x * .02 + t), 0, Math.PI * 2);
+      ctx.fillStyle = i % 3 === 0 ? '#ffe5db' : i % 2 ? '#f8fcca' : '#a5c940dc';
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+
+  renderGrasslandFallback(ctx, width, height) {
     const time = Date.now() * 0.001;
 
     // ═══════════════════════════════════════════

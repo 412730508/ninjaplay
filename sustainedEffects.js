@@ -225,20 +225,13 @@ const SustainedEffects = (() => {
       scales(ctx, 47, a * .65, 5, Math.ceil(5 * (form.endsAt - now) / form.duration), '#ffe386', 9);
       ctx.restore();
     }
-    const talisman = e.talismanState;
-    if (talisman?.phase === 'cycling' && now - talisman.startTime < 5000) {
-      const colors = { red: '#ff875c', blue: '#77e7ff', purple: '#c090ff' };
-      for (let i = 0; i < talisman.colors.length; i++) {
-        const b = i * TAU / 3 + a;
-        const size = i === talisman.currentIndex ? 10 : 4;
-        gem(ctx, 38 * Math.cos(b), 41 * Math.sin(b), size, size * 1.52, colors[talisman.colors[i]]);
-      }
+    if (e.lightningGuard > now || e.snowballBuff > now) {
+      ctx.save();
+      ctx.translate(-x, -y);
+      if (e.lightningGuard > now) RangerEffects.guard(ctx, p, now, detail);
+      if (e.snowballBuff > now && e.snowballCharges > 0) RangerEffects.frost(ctx, p, now, detail);
+      ctx.restore();
     }
-    if (e.lightningGuard > now) {
-      const b = Math.floor(now / 150);
-      for (const s of [-1, 1]) vfxLightning(ctx, 32 * s, 35, 0, -65, b, '#aa65ff', false);
-    }
-    if (e.snowballBuff > now) scales(ctx, 42, a, 3, e.snowballCharges, '#90edff', 32);
     if (e.empoweredShot > now) vfxStar(ctx, p.facing * 26, Math.sin(a) * 4, 11, '#fff48c');
     siphon(ctx, p, e.bloodTether, now, false);
     siphon(ctx, p, e.bloodCurseTether, now, true);
@@ -415,9 +408,6 @@ const SustainedEffects = (() => {
           gem(ctx, h.x + (i - 2) * h.width / 5, h.y - u * 20, 3, 9 * (1 - u), '#a7ee50bc');
         }
       }
-    }
-    for (const zone of state.fireZones || []) {
-      if (zone.expiresAt > now) embers(ctx, zone.x, zone.y + 23, zone.radius * 2, now, zone.expiresAt - now, detail);
     }
     for (const smoke of state.puppetSmoke) {
       if (smoke.expiresAt <= now) continue;
