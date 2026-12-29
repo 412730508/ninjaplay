@@ -617,7 +617,7 @@
     });
 
     // Guard against unusually fast attacks building an unbounded visual queue.
-    if (flourishes.length > 48) flourishes.splice(0, flourishes.length - 48);
+    if (flourishes.length > 10) flourishes.splice(0, flourishes.length - 10);
   }
 
   // 基礎忍者的戰鬥筆觸各自獨立，避免所有角色最後都只剩同一種彩色圓環。
@@ -1730,6 +1730,9 @@
     if (!candidates.length) return false;
     delete player.fanNormalRecast;
     player.fanForm = { phase: 'selecting', candidates, index: 0, elapsed: 0 };
+    if (typeof particleSystem !== 'undefined' && particleSystem) {
+      particleSystem.createSkillEffect(player.skills.ultimate.code, player.position.x, player.position.y, player.facing);
+    }
     this.addCombatLog(`${player.name} 啟動五相輪轉！`, playerId, 'skill');
     return true;
   }
@@ -9799,7 +9802,7 @@
 
   createBurningEffect(x, y) {
     if (typeof particleSystem !== 'undefined' && particleSystem) {
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 2; i++) {
         particleSystem.particles.push({
           x: x + (Math.random() - 0.5) * 30,
           y: y + Math.random() * 20,
@@ -10558,6 +10561,9 @@
         type: 'gladiator_stomp', x: leap.endX, y: leap.startY,
         startTime: now, duration: 500
       });
+      if (typeof particleSystem !== 'undefined' && particleSystem) {
+        particleSystem.createSkillEffect(leap.skill.code, leap.endX, leap.startY, leap.facing);
+      }
       this.addVisualEffect(leap.endX, leap.startY - 20, 'gladiator_stomp', '⚡');
       this.triggerCameraShake(10, 300);
       this.damageEnemyMinionsInArea(playerId, leap.endX, leap.startY,
@@ -11771,7 +11777,7 @@
     
     // 皜征蝎?蝟餌絞
     if (typeof particleSystem !== 'undefined' && particleSystem) {
-      particleSystem.particles = [];
+      particleSystem.reset?.();
     }
     
   }
@@ -12977,12 +12983,9 @@
     this.playSkillAnimation(player, skill.code);
     
     // ?萄遣??賜??
-    if (player.id !== 'stephen' && typeof particleSystem !== 'undefined' && particleSystem) {
+    if (typeof particleSystem !== 'undefined' && particleSystem && skill.code !== SKILL_CODES.GLADIATOR_CAESAR) {
       particleSystem.createSkillEffect(skill.code, player.position.x, player.position.y, player.facing);
     }
-
-    const isUltimateSkill = skill === player.skills?.ultimate;
-    if (!['stephen', 'yanghong'].includes(player.id)) this.spawnCombatFlourish(isUltimateSkill ? 'ultimate' : 'skill', player, opponent, isUltimateSkill ? 1.45 : 1);
 
     const playerSide = playerId === 'player1' ? 'player1' : 'player2';  // ?? 蝣箏??拙振雿蔭
     
@@ -13398,7 +13401,7 @@
           // ? ?芸銝剜???唳????
           if (typeof particleSystem !== 'undefined' && particleSystem) {
             // 畾??怎
-            for (let i = 0; i < 12; i++) {
+            for (let i = 0; i < 4; i++) {
               particleSystem.particles.push({
                 x: player.position.x + (Math.random() - 0.5) * 40,
                 y: player.position.y + (Math.random() - 0.5) * 30,
@@ -13414,7 +13417,7 @@
             }
             
             // ???
-            for (let i = 0; i < 8; i++) {
+            for (let i = 0; i < 3; i++) {
               particleSystem.particles.push({
                 x: player.position.x,
                 y: player.position.y,
@@ -13670,10 +13673,6 @@
           }
         }
         
-        // 蝡?萄遣摰?寞?
-        if (typeof particleSystem !== 'undefined' && particleSystem) {
-          particleSystem.createGroundCrackEffect(player.position.x, player.position.y);
-        }
         
         // ?文??瑕拿????
         if (quakeDistance <= outerRange) {
@@ -14077,8 +14076,8 @@
     // ??蟡??蝎??寞?
     if (typeof particleSystem !== 'undefined' && particleSystem) {
       // ???摮???
-      for (let i = 0; i < 40; i++) {
-        const angle = (Math.PI * 2 / 40) * i;
+      for (let i = 0; i < 10; i++) {
+        const angle = (Math.PI * 2 / 10) * i;
         const speed = 80 + Math.random() * 120;
         particleSystem.particles.push({
           x: player.position.x,
@@ -14094,7 +14093,7 @@
         });
       }
       // 銝????梁?摮?
-      for (let i = 0; i < 15; i++) {
+      for (let i = 0; i < 4; i++) {
         particleSystem.particles.push({
           x: player.position.x + (Math.random() - 0.5) * 60,
           y: player.position.y + 20,
@@ -14179,7 +14178,7 @@
 
     // Particle trail along dash path
     if (typeof particleSystem !== 'undefined' && particleSystem) {
-      const steps = 12;
+      const steps = 5;
       for (let i = 0; i < steps; i++) {
         const t = i / steps;
         const px = startX + (endX - startX) * t;
@@ -14368,8 +14367,8 @@
 
           // Burst particles on final hit
           if (typeof particleSystem !== 'undefined' && particleSystem) {
-            for (let i = 0; i < 40; i++) {
-              const burstAngle = (Math.PI * 2 / 40) * i;
+            for (let i = 0; i < 10; i++) {
+              const burstAngle = (Math.PI * 2 / 10) * i;
               particleSystem.particles.push({
                 x: opponent.position.x,
                 y: opponent.position.y - 20,
@@ -14714,9 +14713,6 @@
     this.addCombatLog(`${player.name} 雿輻 ?恍銵?`, playerSide, 'skill');
     this.addVisualEffect(player.position.x, player.position.y, 'stealth_dash', '💨');
     
-    if (typeof particleSystem !== 'undefined' && particleSystem) {
-      particleSystem.createStealthDashEffect(player.position.x - skill.dashDistance * dashDir, player.position.y);
-    }
   }
 
   // 嚙踢??靽桀儔嚗溶??executeThunderPunch ?寞?
@@ -15148,12 +15144,6 @@
     
     this.gameState.projectiles.push(projectile);
     
-    if (typeof particleSystem !== 'undefined' && particleSystem) {
-      const effectCode = type === 'fireball' ? 'FIR_002' : 
-                        type === 'waterdragon' ? 'WAT_002' : 
-                        type === 'venomdart' ? 'PSN_001' : 'SPI_001';
-      particleSystem.createSkillEffect(effectCode, projectile.x, projectile.y, player.facing);
-    }
     
     this.addVisualEffect(projectile.x, projectile.y, 'projectile_start', this.getProjectileIcon(type));
   }
@@ -15299,25 +15289,6 @@
         }
       }
       
-      // ?? ?嗡????拚?銵??- ? 靽格迤?
-      if (projectile.type !== 'stephenSteak' && typeof particleSystem !== 'undefined' && particleSystem &&
-          typeof particleSystem.createParticles === 'function' &&
-          Math.random() < 0.3) {
-        const trailConfig = {
-          count: 3,
-          color: projectile.type === 'fireball' ? '#FF9800' : 
-                 projectile.type === 'waterdragon' ? '#03A9F4' : '#E91E63',
-          speed: 50,
-          life: 200,
-          size: 2
-        };
-        // 投射物拖尾只負責視覺演出；粒子失敗不得中斷戰鬥判定。
-        try {
-          particleSystem.createParticles(projectile.x, projectile.y, trailConfig, Math.PI);
-        } catch (error) {
-          console.warn('投射物拖尾特效建立失敗：', error);
-        }
-      }
       
       // ?? Check projectile collision with enemy minions
       if (this.checkProjectileHitMinions(projectile)) {
@@ -17049,7 +17020,7 @@
         });
       }
       // Smoke particles at old position
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 5; i++) {
         particleSystem.particles.push({
           x: puppet.x + (Math.random() - 0.5) * 60,
           y: puppet.y - 10 - Math.random() * 30,
@@ -17798,7 +17769,7 @@
 
     // Particles burst at teleport origin
     if (typeof particleSystem !== 'undefined' && particleSystem) {
-      for (let i = 0; i < 20; i++) {
+      for (let i = 0; i < 6; i++) {
         const angle = (Math.PI * 2 / 20) * i;
         particleSystem.particles.push({
           x: origX, y: origY,
@@ -18142,10 +18113,6 @@
     const hitX = player.position.x;
     const hitY = player.position.y - 20;
 
-    // Create visual effect at impact location
-    if (typeof particleSystem !== 'undefined' && particleSystem) {
-      particleSystem.createSkillEffect(skill.code, hitX, hitY, player.facing);
-    }
 
     // Hit detection: a circular pulse centered on the player.
     const dx = opponent.position.x - player.position.x;
@@ -18325,7 +18292,7 @@
         }
 
         // Spawn floating note emojis at the border (2-3 per frame)
-        if (Math.random() < 0.4) {
+        if (Math.random() < 0.14) {
           const angle = Math.random() * Math.PI * 2;
           const borderX = canon.centerX + Math.cos(angle) * currentRadius;
           const borderY = canon.centerY + Math.sin(angle) * currentRadius;
@@ -18348,7 +18315,7 @@
         }
 
         // Spawn staff line segments at wave border
-        if (Math.random() < 0.2) {
+        if (Math.random() < 0.08) {
           const angle = Math.random() * Math.PI * 2;
           particleSystem.particles.push({
             x: canon.centerX + Math.cos(angle) * currentRadius,
@@ -18366,7 +18333,7 @@
         }
 
         // Spawn waveform fragment particles along wave border
-        if (Math.random() < 0.25) {
+        if (Math.random() < 0.1) {
           const angle = Math.random() * Math.PI * 2;
           particleSystem.particles.push({
             x: canon.centerX + Math.cos(angle) * currentRadius,
@@ -18384,7 +18351,7 @@
         }
 
         // Spawn flash sparkles at border (twinkling)
-        if (Math.random() < 0.3) {
+        if (Math.random() < 0.1) {
           const angle = Math.random() * Math.PI * 2;
           particleSystem.particles.push({
             x: canon.centerX + Math.cos(angle) * currentRadius + (Math.random() - 0.5) * 10,

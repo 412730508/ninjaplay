@@ -240,6 +240,31 @@ try {
     set() { return true; }
   });
 
+  // Validate each silhouette in isolation, then exercise both budgets under load.
+  const silhouettes = new Set();
+  for (const code of Object.values(skillCodes)) {
+    particleSystem.reset();
+    particleSystem.createSkillEffect(code, 320, 280, -1);
+    const [cast] = particleSystem.casts;
+    if (cast?.code !== code || cast.facing !== -1 || !cast.art[1] || !cast.art[2] ||
+        silhouettes.has(cast.art[1]) || particleSystem.particles.length > 12) {
+      throw new Error('Invalid or duplicated cast artwork / excessive particle count for ' + code);
+    }
+    silhouettes.add(cast.art[1]);
+  }
+  for (let frame = 0; frame < 60; frame++) {
+    particleSystem.createSkillEffect('GLD_002', 320, 280, 1);
+    particleSystem.createComboTrail(320, 280, 120);
+    particleSystem.update(33);
+    if (particleSystem.casts.length > 8 || particleSystem.particles.length > particleSystem.maxParticles) {
+      throw new Error('Combat effects exceeded the frame budget');
+    }
+  }
+  if (particleSystem.maxParticles !== 44) throw new Error('Slow frame protection did not engage');
+  for (let frame = 0; frame < 60; frame++) particleSystem.update(16);
+  if (particleSystem.maxParticles !== 96 || particleSystem.casts.length || particleSystem.particles.length) {
+    throw new Error('Effects did not expire or the normal budget did not recover');
+  }
   for (const code of Object.values(skillCodes)) {
     particleSystem.createSkillEffect(code, 320, 280, 1);
   }
