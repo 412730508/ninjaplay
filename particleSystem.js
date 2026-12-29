@@ -78,6 +78,465 @@ const CAST_ART = {
     ['spin','M0 -67L15 -20L64 -20L24 9L39 54L0 27L-39 54L-24 9L-64 -20L-15 -20Z','M0 -52L50 -17L31 42L-31 42L-50 -17Z M0 -25L24 -8L15 20L-15 20L-24 -8Z']]
 };
 
+// All motion is sampled from the effect's clock. No new emitters or timers.
+// Geometry is drawn in local coordinates, independently of the physics objects.
+const TAU = Math.PI * 2;
+function vfxLine(ctx, color, width) {
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  ctx.stroke();
+}
+
+function vfxHalo(ctx, x, y, radius, color) {
+  if (radius < 1) return;
+  const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  grad.addColorStop(0, color + 'ab');
+  grad.addColorStop(.36, color + '54');
+  grad.addColorStop(1, color + '00');
+  ctx.fillStyle = grad;
+  ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+}
+
+function vfxStar(ctx, x, y, r, color, aspect = 1) {
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = i * TAU / 8;
+    const len = i % 2 ? r * .17 : r;
+    ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len * aspect);
+  }
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+// Tapered brush stroke, with a narrow leading edge.
+function vfxArc(ctx, x, y, rx, ry, angle, sweep, weight, color) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1, ry / rx);
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, angle - sweep, angle);
+  ctx.arc(0, 0, Math.max(1, rx - weight), angle, angle - sweep * .92, true);
+  ctx.lineTo(rx * Math.cos(angle - sweep), rx * Math.sin(angle - sweep));
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+}
+
+function vfxLightning(ctx, x, y, dx, dy, phase, color, detail) {
+  const len = Math.max(1, Math.hypot(dx, dy));
+  const n = Math.min(28, Math.max(11, Math.ceil(len / 22)));
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(Math.atan2(dy, dx));
+  ctx.lineJoin = 'bevel';
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  for (let i = 1; i <= n; i++) {
+    const u = i / n, px = u * len;
+    const py = Math.sin(u * Math.PI) * (Math.sin(i * 7.91 + phase) * 17 + Math.sin(i * 2.9) * 11);
+    ctx.lineTo(px, py);
+    if (detail && i % 5 === 2 && u < .88) {
+      const branch = i % 2 ? 1 : -1;
+      ctx.lineTo(px + 11, py + 28 * branch);
+      ctx.lineTo(px + 7, py + 37 * branch);
+      ctx.lineTo(px + 38, py + 64 * branch);
+      ctx.moveTo(px, py);
+    }
+  }
+  if (detail) vfxLine(ctx, color + '38', 17);
+  vfxLine(ctx, color, 5);
+  vfxLine(ctx, '#faffff', 1.8);
+  ctx.restore();
+}
+
+function drawSkyStrike(ctx, x, floor, progress, detail) {
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, 1 - progress ** 2);
+  vfxLightning(ctx, x, floor, 0, -floor, Math.floor(progress * 4) + x, '#269cff', detail);
+  vfxHalo(ctx, x, floor, 65, '#31cdff');
+  vfxStar(ctx, x, floor, 75 * (1 - progress), '#eeffff', .5);
+  for (let side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(x, floor);
+    ctx.lineTo(x + side * 19, floor - 9);
+    ctx.lineTo(x + side * 34, floor - 5);
+    ctx.lineTo(x + side * (45 + 48 * progress), floor - 25 * progress);
+    vfxLine(ctx, '#8bffff', 2);
+  }
+  ctx.restore();
+}
+
+// The projectile head stays on the collision point. Only its wake undulates.
+function drawSpellFlight(ctx, shot, now, detail) {
+  const age = Math.max(0, now - shot.startTime);
+  const phase = age * .015;
+  const len = Math.min(160, 26 + age * shot.speed / 1000);
+  ctx.save();
+  ctx.translate(shot.x, shot.y);
+  ctx.scale(shot.direction, 1);
+  ctx.lineJoin = ctx.lineCap = 'round';
+  if (shot.type === 'waterdragon') {
+    const wave = ctx.createLinearGradient(-len, 0, 0, 0);
+    wave.addColorStop(0, '#1836cb00');
+    wave.addColorStop(.6, '#198bf2');
+    wave.addColorStop(1, '#80ffff');
+    const segments = detail ? 22 : 12;
+    const mid = u => Math.sin(phase - u * 7) * 19 * Math.sin(u * Math.PI);
+    ctx.beginPath();
+    for (let k = 0; k <= 2 * segments; k++) {
+      const u = 1 - Math.abs(1 - k / segments);
+      ctx.lineTo(-len * u, mid(u) + (k < segments ? 1 : -1) * 12 * (1 - u));
+    }
+    ctx.fillStyle = wave;
+    ctx.fill();
+    vfxLine(ctx, '#91faff', 1.3);
+    if (detail) {
+      for (let i = 1; i <= 7; i++) {
+        const u = i / 9;
+        vfxArc(ctx, -u * len, mid(u), 12 - 6 * u, 15 - u * 10, 1.6, 3, 2, '#caffff');
+      }
+    }
+    vfxHalo(ctx, 0, 0, 36, '#5cdfff');
+    ctx.rotate(.12 * Math.sin(phase));
+    ctx.beginPath();
+    ctx.moveTo(-18, 5);
+    ctx.lineTo(-33, -17); ctx.lineTo(-14, -11);
+    ctx.lineTo(-27, -29); ctx.lineTo(-4, -14);
+    ctx.lineTo(9, -15); ctx.lineTo(22, -3);
+    ctx.lineTo(5, 0); ctx.lineTo(16, 6); ctx.lineTo(-7, 9);
+    ctx.closePath(); ctx.fillStyle = '#0865c5'; ctx.fill();
+    vfxLine(ctx, '#bfffff', 2.4);
+    vfxStar(ctx, 4, -8, 7, '#fffaac', .6);
+    ctx.beginPath();
+    ctx.moveTo(12, 0); ctx.bezierCurveTo(36, 4, 3, 27, -32, 15 + Math.sin(phase) * 6);
+    ctx.moveTo(-5, -14); ctx.quadraticCurveTo(-24, -38, -51, -23);
+    vfxLine(ctx, '#f3ffff', 1.5);
+  } else if (shot.type === 'fireball') {
+    vfxHalo(ctx, -7, 0, 48, '#fa4515');
+    for (let i = 0; i < 3; i++) {
+      const d = Math.min(114, len) * (1 - i * .25);
+      const flick = Math.sin(phase * 1.7 + i * 3) * 12;
+      const r = 19 - 5 * i;
+      ctx.beginPath(); ctx.moveTo(-d, flick);
+      ctx.bezierCurveTo(-d * .55, flick - r, -38, -r * 1.5, 0, -r);
+      ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+      ctx.bezierCurveTo(-33, r, -d * .7, flick + r * 1.6, -d, flick);
+      ctx.fillStyle = ['#e73511','#ff9b21','#fff7b7'][i]; ctx.fill();
+    }
+    vfxArc(ctx, 0, 0, 25, 25, phase, 4, 3, '#ffe578');
+  } else if (shot.type === 'spiritbomb') {
+    vfxHalo(ctx, 0, 0, 38, '#ff89ea');
+    for (let i = 0; i < 2; i++) {
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-22, 30 * (i ? 1 : -1), -47, Math.sin(phase) * 15, -Math.min(80, len), 0);
+      vfxLine(ctx, i ? '#ffb9ee' : '#ae70ff', 3);
+    }
+    ctx.rotate(phase * .5);
+    vfxArc(ctx, 0, 0, 18, 18, 2, 5, 4, '#ffe5f8');
+    vfxStar(ctx, 0, 0, 15, '#ffffff');
+    vfxStar(ctx, 20, 0, 5, '#ffb3ea');
+  }
+  ctx.restore();
+}
+
+
+// Each move draws a gesture in its own space. The ink motif can be repeated,
+// unfolded, or suppressed when the moving spell itself carries the design.
+function stageMove(ctx, cast, shape, lines, t, open, detail) {
+  const { code, light, shade } = cast;
+  const a = t * TAU;
+  const beat = Math.sin(Math.PI * t);
+  const distance = cast.travel ?? 145;
+  const stamp = (x, y, angle, scale) => {
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(angle); ctx.scale(scale, scale);
+    ctx.fillStyle = shade + 'a8'; ctx.fill(shape);
+    ctx.lineWidth = 2.5; ctx.strokeStyle = light; ctx.stroke(shape);
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#fff'; ctx.stroke(lines);
+    ctx.restore();
+  };
+  const crescent = (x, y, r, angle, color = light) => {
+    vfxArc(ctx, x, y, r, r * .74, angle, 2.95, r * .16, shade);
+    vfxArc(ctx, x, y, r, r * .74, angle, 2.7, r * .09, color);
+    vfxArc(ctx, x, y, r + 1, r * .74 + 1, angle, 1.9, 2, '#fff');
+  };
+  const strands = (span, count, twist, width) => {
+    const g = ctx.createLinearGradient(0, 0, span || 1, 0);
+    g.addColorStop(0, shade + '11'); g.addColorStop(.45, light); g.addColorStop(1, '#ffffff');
+    for (let i = 0; i < count; i++) {
+      const h = (i - (count - 1) / 2) * width;
+      const offset = Math.sin(a + i) * twist;
+      ctx.beginPath(); ctx.moveTo(0, h);
+      ctx.bezierCurveTo(span * .32, h + offset, span * .65, -h - offset, span, -h);
+      vfxLine(ctx, g, i % 2 ? 1.5 : 3);
+    }
+  };
+  ctx.globalAlpha = Math.min(1, (1 - t) * 2);
+  ctx.lineCap = ctx.lineJoin = 'round';
+  if (cast.impact) {
+    vfxHalo(ctx, 0, 0, 58 * (1 - t), light);
+    if (code === 'WAT_002') {
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(side, 1);
+        ctx.beginPath(); ctx.moveTo(0, 17);
+        ctx.quadraticCurveTo(45, 25, 58 * open, -55 * beat);
+        ctx.quadraticCurveTo(24, -6, 0, 17);
+        ctx.fillStyle = '#298addad'; ctx.fill(); vfxLine(ctx, '#a8ffff', 2);
+        vfxArc(ctx, 0, 19, 12 + open * 65, 11, 2, 4, 5, '#bcffff');
+        ctx.restore();
+      }
+    } else if (code === 'FIR_002') {
+      for (let i = 0; i < 6; i++) {
+        const angle = TAU * i / 6 + open;
+        stamp(28 * open * Math.cos(angle), 28 * open * Math.sin(angle), angle + 1.72, .58 * (1 - t));
+      }
+      vfxStar(ctx, 0, 0, 50 * (1 - t), '#fffad5');
+    } else {
+      for (let i = 0; i < 7; i++) {
+        const angle = TAU * i / 7 + t;
+        vfxStar(ctx, 63 * open * Math.cos(angle), 63 * open * Math.sin(angle), 11 * beat, light, 1.5);
+      }
+    }
+    return true;
+  }
+  switch (code) {
+    case 'WND_001':
+      strands(distance, 3, 44, 14);
+      for (let i = 0; i < 3; i++) vfxArc(ctx, distance * (open - i * .2), 0, 12, 45 - 5 * i, a + i, 4, 3, light);
+      return true;
+    case 'WND_002':
+      for (let i = 0; i < 4; i++) {
+        const r = (42 + i * 27) * (.54 + .54 * open);
+        vfxArc(ctx, Math.sin(a + i) * 11, 26 - i * 22 * open, r, r * .26, a * 1.5 + i * 2, 4.6, 14, light);
+        vfxArc(ctx, 0, 22 - i * 22 * open, r, r * .26, a * 1.5 + i * 2, 4, 4, '#faffff');
+      }
+      return true;
+    case 'FIR_001': {
+      const span = Math.max(1, distance);
+      const fire = ctx.createLinearGradient(0, 0, span, 0);
+      fire.addColorStop(0, '#e92c0800');
+      fire.addColorStop(.38, '#ef300b');
+      fire.addColorStop(.8, '#ff931e');
+      fire.addColorStop(1, '#fff3ac');
+      for (let layer = 0; layer < 3; layer++) {
+        ctx.beginPath();
+        const base = 12 - layer * 6;
+        const x0 = span * (.1 * layer + .32 * t);
+        const w = (span - x0) / 7;
+        ctx.moveTo(x0, base);
+        for (let i = 0; i < 7; i++) {
+          const x = x0 + w * i;
+          const h = (20 + 16 * Math.sin(i * 2.14 + a + layer) + 12 * i / 7) * (1 - t * .68);
+          ctx.quadraticCurveTo(x + w * .28, base - 3, x - w * .53, base - h);
+          ctx.quadraticCurveTo(x + w * .4, base - h * .5, x + w, base - 7);
+        }
+        ctx.quadraticCurveTo(span + 39, base - 26, span - 14, base + 8);
+        ctx.quadraticCurveTo(span * .55, base + 17, x0, base);
+        ctx.fillStyle = layer === 0 ? fire : layer === 1 ? '#ffba29ab' : '#fffaa072';
+        ctx.fill();
+      }
+      vfxHalo(ctx, span, 0, beat * 56, light);
+      vfxStar(ctx, span, 0, 27 * beat, '#fffcbb', 1.5);
+      return true;
+    }
+    case 'FIR_002': case 'WAT_002': case 'SPI_001': case 'PSN_001':
+      // The muzzle contracts into the departing projectile.
+      ctx.translate(30, 8);
+      for (let i = 0; i < 2; i++) vfxArc(ctx, 0, 0, 9 + 11 * beat, 18 + 19 * beat, a + i * Math.PI, 2.6, 5, light);
+      vfxStar(ctx, 0, 0, 26 * (1 - t), '#fff', .7);
+      return true;
+    case 'FRG_001':
+      ctx.translate(distance, 0);
+      for (let i = 0; i < 3; i++) crescent(0, 0, 123 - i * 19, open * 8 - i * .92);
+      return true;
+    case 'FRG_002': {
+      const chop = cast.release ? Math.min(1, t * 4) : 0;
+      ctx.rotate(-1.23 + 1.38 * chop * chop);
+      const size = cast.release ? 2.08 : .6 + open * 1.48;
+      vfxHalo(ctx, 41, 1, 55, light);
+      stamp(0, 0, 0, size);
+      if (chop > .05) crescent(0, 0, 165 * size, chop * 1.45 - 1.5);
+      return true;
+    }
+    case 'WAT_001':
+      for (let i = 0; i < 2; i++) {
+        ctx.save(); ctx.rotate(i ? .56 : -.56);
+        vfxArc(ctx, 0, 0, 35 + beat * 9, 61, a + i * Math.PI, 5.5, 9, i ? light : '#3f9dff');
+        ctx.restore();
+      }
+      for (let i = 0; i < 5; i++) {
+        const u = a + i * TAU / 5;
+        ctx.beginPath(); ctx.arc(48 * Math.cos(u), 56 * Math.sin(u), 3 + i % 3, 0, TAU);
+        vfxLine(ctx, '#bcfbff', 1.7);
+      }
+      return true;
+    case 'THU_001':
+      vfxLightning(ctx, 0, 0, distance, 0, Math.floor(5 * t), '#cf8cff', detail);
+      vfxStar(ctx, distance, 0, 52 * beat, light, 1.4);
+      return true;
+    case 'THU_002': {
+      const hit = Math.min(220, Math.max(35, cast.aim ?? 92));
+      const u = (t * 2) % 1;
+      const h = t < .5 ? -17 : 17;
+      vfxLightning(ctx, 0, h, hit, -h, Math.floor(9 * t), light, detail);
+      vfxStar(ctx, hit, 0, 42 * Math.sin(Math.PI * u), '#fff59e', 1.2);
+      crescent(hit, 0, 15 + u * 33, u * 5 + h);
+      return true;
+    }
+    case 'ROC_001':
+      for (let i = 0; i < 3; i++) stamp(0, 21 * (1 - open), (i - 1) * (1.26 - t * .3), .65 + .29 * open);
+      return true;
+    case 'ROC_002': case 'PSN_002': case 'GLD_002': case 'BST_004': {
+      const extent = code === 'ROC_002' ? 160 : code === 'GLD_002' ? 122 : 67;
+      ctx.translate(0, 21);
+      for (const side of [-1, 1]) {
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        for (let i = 1; i <= 9; i++) ctx.lineTo(open * side * extent * i / 9, Math.sin(i * 4) * 6);
+        vfxLine(ctx, shade, 6); vfxLine(ctx, light, 1.7);
+      }
+      ctx.scale(.68 + open * .45, .12 + beat * 1.26);
+      stamp(0, 0, 0, 1);
+      if (detail) stamp(0, 3, 0, .62);
+      return true;
+    }
+    case 'SHA_001': case 'ELF_002': case 'EXL_001':
+      strands(distance, 3, 26, 9);
+      for (let i = 0; i < 4; i++) {
+        const pos = (open - i * .2);
+        if (pos < 0) continue;
+        const y = Math.sin(pos * 5 + a) * 16;
+        if (code === 'SHA_001') {
+          ctx.fillStyle = '#25103a9c'; ctx.beginPath(); ctx.arc(distance * pos, -21, 10, 0, TAU); ctx.fill();
+          stamp(distance * pos, 0, -.18, .46);
+        } else if (code === 'ELF_002') stamp(distance * pos, y, a + i * 2, .33);
+        else crescent(distance * pos, y * .4, 48 - i * 6, 1 + i * .25);
+      }
+      return true;
+    case 'SHA_002':
+      for (let i = 0; i < 6; i++) {
+        const u = TAU * i / 6 + (1 - open) * 2;
+        stamp(83 * open * Math.cos(u), 70 * open * Math.sin(u), a + i, .28);
+      }
+      return true;
+    case 'SPI_002': case 'FXY_002': case 'ADJ_002': {
+      const high = code === 'SPI_002';
+      const r = 40 + open * 64;
+      for (let i = 0; i < 3; i++) vfxArc(ctx, 0, 35, r - i * 7, 18 - i * 2, i * 2 + a, 4, 4, light);
+      for (let i = 0; i < 5; i++) {
+        const u = TAU * i / 5 + a * .5;
+        const x = Math.cos(u) * r, y = Math.sin(u) * 18;
+        if (code === 'FXY_002') stamp(x, y - 30 * beat, u, .23);
+        else {
+          ctx.beginPath(); ctx.moveTo(x, y + 33); ctx.lineTo(x, y + 33 - beat * (high ? 135 : 55));
+          vfxLine(ctx, light + '9a', 2);
+          vfxStar(ctx, x, y + 33 - beat * (high ? 135 : 55), 7, light);
+        }
+      }
+      vfxHalo(ctx, 0, -38, 64 * beat, light);
+      stamp(0, -24 * open, code === 'ADJ_002' ? .2 * Math.sin(a) : 0, .42 + .66 * open);
+      return true;
+    }
+    case 'TAI_001': case 'TAI_002':
+      ctx.translate(distance, 0);
+      crescent(0, -15, 68 * (.4 + open), t * 5.4 + 1);
+      vfxStar(ctx, 18, 12, beat * 44, light, .65);
+      if (code === 'TAI_001') stamp(0, 0, -.3, .71);
+      return true;
+    case 'ELF_001':
+      for (let i = 0; i < 4; i++) stamp(0, 0, i * Math.PI / 2 + a * .27, .4 + .45 * open);
+      vfxStar(ctx, 0, 0, 20 * beat, '#f0ff9d');
+      return true;
+    case 'BLD_001': case 'BLD_002': {
+      const span = code === 'BLD_002' ? cast.aim ?? 135 : 88 * open;
+      strands(span, 3, 39, 6);
+      for (let i = 0; i < 4; i++) {
+        const u = (i * .25 + t) % 1;
+        stamp(span * (code === 'BLD_002' ? 1 - u : u), Math.sin(TAU * u) * 11, 1.5, .23);
+      }
+      return true;
+    }
+    case 'RNN_001': case 'RNN_002': {
+      const span = distance || 140;
+      ctx.rotate(code === 'RNN_001' ? -.08 : .035);
+      ctx.beginPath(); ctx.moveTo(-24, 0); ctx.lineTo(span + 26, 0);
+      vfxLine(ctx, '#0b142b', 12 * (1 - t)); vfxLine(ctx, '#ebffff', 5 * (1 - t));
+      vfxStar(ctx, span * open, 0, 52 * beat, '#fff', .74);
+      for (let i = 1; i < 6; i++) stamp(span * i / 6, (i % 2 ? 1 : -1) * 36 * t, -1.2, .16);
+      return true;
+    }
+    case 'BST_001': {
+      const span = Math.min(300, Math.max(45, cast.aim ?? 180)) * (1 - t ** 3);
+      ctx.beginPath(); ctx.moveTo(0, 15);
+      ctx.bezierCurveTo(span * .33, -100 * beat, span * .65, 74 * beat, span, -18);
+      vfxLine(ctx, shade, 17); vfxLine(ctx, light, 8); vfxLine(ctx, '#642c7b', 4);
+      crescent(span, -9, 19, -a);
+      return true;
+    }
+    case 'BST_002':
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+        ctx.beginPath(); ctx.moveTo(s * (40 + i * 13), -52);
+        ctx.lineTo(s * (17 + i * 13), 48 * open); vfxLine(ctx, light, 4);
+      }
+      stamp(0, -35 * open, 0, .5 + .6 * open);
+      return true;
+    case 'SCP_001':
+      for (const offset of [-1, 0, 1]) stamp(offset * open * 68, 18, .3 * offset, .5 + beat * .29);
+      return true;
+    case 'SCP_002': {
+      const span = cast.aim ?? 185;
+      for (let i = 0; i <= 10; i++) {
+        ctx.beginPath();
+        ctx.ellipse(span * i / 10, Math.sin(i * Math.PI / 10) * 36 * (1 - open), Math.abs(span) / 17 + 2, i % 2 ? 3 : 8, 0, 0, TAU);
+        vfxLine(ctx, shade, 5); vfxLine(ctx, light, 2);
+      }
+      return true;
+    }
+    case 'ADJ_001': case 'GLD_001':
+      for (let i = 0; i < 2; i++) crescent(0, 0, 63 + i * 8, 1.32 + i * Math.PI + (1 - open) * 2);
+      stamp(0, 0, 0, open); return true;
+    case 'EXL_002':
+      for (let i = 0; i < 3; i++) crescent(33, 0, 28 + open * 32, a + i * TAU / 3);
+      stamp(33, 0, a, .45); return true;
+    case 'PUP_001': case 'PUP_002': {
+      const span = cast.travel || 100;
+      strands(span, 5, 85 * (1 - open), 15);
+      const u = code === 'PUP_001' ? open : t;
+      vfxStar(ctx, u * span, 0, 27 * beat, '#fff');
+      stamp(span * .5, -37 * (1 - open), 0, .36 + .22 * beat);
+      return true;
+    }
+    case 'AZR_001': case 'AZR_002':
+      for (let i = 0; i < 3; i++) {
+        const u = a + i * TAU / 3;
+        vfxLightning(ctx, 0, 0, 62 * Math.cos(u), 61 * Math.sin(u), i + Math.floor(t * 6), light, false);
+      }
+      vfxStar(ctx, 0, 0, 29 * beat, '#fff'); return true;
+    case 'SHM_001': case 'SHM_002':
+      for (let i = 0; i < 5; i++) {
+        const radius = 10 + ((t + i * .075) % 1) * 134;
+        vfxArc(ctx, 0, 0, radius, radius * .6, a + i * .42, 4.7, 2.5, i % 2 ? '#fff' : light);
+      }
+      stamp(0, 0, 0, .7); return true;
+    case 'STP_001': case 'STP_002': case 'STP_003': case 'STP_004':
+      for (let i = 0; i < 3; i++) {
+        const x = (i - 1) * 31;
+        ctx.beginPath(); ctx.moveTo(x, 14);
+        ctx.bezierCurveTo(x - 31, -5, x + 37, -35, x + Math.sin(a + i) * 21, -90 * open);
+        vfxLine(ctx, light + '8b', 6 - i * 2);
+      }
+      break;
+    case 'YH_001': case 'YH_002':
+      for (let i = 0; i < 3; i++) vfxArc(ctx, 42, 13, 19 + 20 * open, 8 + i * 4, i * 1.8 + a, 4, 6, code === 'YH_001' ? '#ffe3ae' : '#ff7497');
+      break;
+    case 'FXY_001':
+      for (let i = 0; i < 3; i++) stamp(open * 80 - i * 23, 0, 0, .8 - .17 * i);
+      return true;
+  }
+  return false;
+}
+
+
 class ParticleSystem {
   constructor() {
     this.particles = [];
@@ -96,7 +555,7 @@ class ParticleSystem {
   }
 
   // Keep skill silhouettes independent of the expendable spark budget.
-  createSkillEffect(code, x, y, facing = 1) {
+  createSkillEffect(code, x, y, facing = 1, context = {}) {
     const [family, slot] = code.split('_');
     const palette = CAST_ART[family];
     const art = palette?.[Number(slot) + 1];
@@ -106,10 +565,12 @@ class ParticleSystem {
     }
     const [motion] = art;
     const smoke = family === 'STP' && Number(slot) > 2;
-    const duration = motion === 'cut' ? 260 : motion === 'rush' ? 310 : 480;
+    const duration = code === 'FRG_002' ? (context.release ? 360 : (context.charge || 700))
+      : code === 'THU_002' || code === 'SHM_002' ? 620
+      : motion === 'cut' ? 340 : motion === 'rush' ? 390 : 520;
     if (this.casts.length >= 8) this.casts.shift();
     this.casts.push({ code, x, y: motion === 'ground' ? y : y - 29, facing: facing < 0 ? -1 : 1,
-      art, duration, age: 0, shade: smoke ? '#534b73' : palette[0], light: smoke ? '#d6eeff' : palette[1] });
+      art, duration, impact: context.impact, release: context.release, travel: context.travel, aim: context.aim, age: 0, shade: smoke ? '#534b73' : palette[0], light: smoke ? '#d6eeff' : palette[1] });
     // Preserve these small, hand-authored animation accents.
     if (code === 'GLD_001') this.createGladiatorWillEffect(x, y);
     if (code === 'GLD_002') this.createGladiatorStompEffect(x, y);
@@ -130,6 +591,10 @@ class ParticleSystem {
       ctx.save();
       ctx.translate(cast.x, cast.y);
       ctx.scale(facing, 1);
+      if (stageMove(ctx, cast, shape, lines, t, open, this.maxParticles > 44)) {
+        ctx.restore();
+        continue;
+      }
       switch (motion) {
         case 'rush': ctx.translate(82 * open, -4 * open); ctx.scale(.6 + open * .6, 1 - t * .6); break;
         case 'spin': ctx.rotate(open * 2.7); ctx.scale(.52 + open * .6, .52 + open * .6); break;
@@ -201,9 +666,9 @@ class ParticleSystem {
   }
 
   createFireballTrailEffect(x, y) { this.burst(x, y, "#ffa04c", 1, 20, 145); }
-  createFireballExplosionEffect(x, y) { this.burst(x, y, "#ffa04c", 8); }
+  createFireballExplosionEffect(x, y) { this.createSkillEffect('FIR_002', x, y + 29, 1, { impact: true }); }
   createWaterDragonTrailEffect(x, y) { this.burst(x, y, "#75dfff", 1, 20, 145); }
-  createWaterDragonExplosionEffect(x, y) { this.burst(x, y, "#75dfff", 8); }
+  createWaterDragonExplosionEffect(x, y) { this.createSkillEffect('WAT_002', x, y + 29, 1, { impact: true }); }
   createWaterShieldImpactEffect(x, y) { this.burst(x, y, "#75dfff", 4); }
   createWaterShieldEndEffect(x, y) { this.burst(x, y, "#75dfff", 6); }
   createWaterSlowEffect(x, y) { this.burst(x, y, "#75dfff", 2); }

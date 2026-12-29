@@ -3178,9 +3178,10 @@
 
         this.ctx.shadowBlur = 0;
         this.ctx.restore();
+      } else if (projectile.type === 'waterdragon' || projectile.type === 'fireball' || projectile.type === 'spiritbomb') {
+        drawSpellFlight(this.ctx, projectile, Date.now(), particleSystem.maxParticles > 44);
       } else {
-        this.ctx.fillStyle = projectile.type === 'fireball' ? '#FF4444' : 
-                            projectile.type === 'waterdragon' ? '#4444FF' : '#FF44FF';
+        this.ctx.fillStyle = '#FF44FF';
         this.ctx.beginPath();
         this.ctx.arc(projectile.x, projectile.y, 8, 0, Math.PI * 2);
         this.ctx.fill();
@@ -12983,9 +12984,10 @@
     this.playSkillAnimation(player, skill.code);
     
     // ?萄遣??賜??
-    if (typeof particleSystem !== 'undefined' && particleSystem && skill.code !== SKILL_CODES.GLADIATOR_CAESAR) {
-      particleSystem.createSkillEffect(skill.code, player.position.x, player.position.y, player.facing);
-    }
+    // Snapshot the real endpoints so the effect respects wall clamps and facing changes.
+    const castX = player.position.x, castY = player.position.y, castFacing = player.facing;
+    const aimX = opponent.position.x;
+    const puppetBefore = this.gameState.puppet[playerId]?.active;
 
     const playerSide = playerId === 'player1' ? 'player1' : 'player2';  // ?? 蝣箏??拙振雿蔭
     
@@ -13492,6 +13494,9 @@
           if (this.gameState.winner || player.hp <= 0 || opponent.hp <= 0 || player.yangSwallowedBy || player.effects.stunned > Date.now()) return;
 
           player.effects.casting = 0;
+          if (typeof particleSystem !== 'undefined' && particleSystem) {
+            particleSystem.createSkillEffect(skill.code, player.position.x, player.position.y, player.facing, { release: true });
+          }
           const strikeRange = skill.range || 400;
           const forwardDistance = (opponent.position.x - player.position.x) * player.facing;
           if (forwardDistance >= -20 && forwardDistance <= strikeRange) {
@@ -13585,7 +13590,7 @@
         this.gameState.screenFlash = {
           startTime: now,
           duration: 150,  // ???150瘥怎?
-          maxAlpha: 0.9   // ?憭找???摨?
+          maxAlpha: 0.22
         };
         
         // ???萄遣?畾蔣
@@ -14032,7 +14037,17 @@
       default:
         console.warn(`未處理的技能代碼：${skill.code}`);
     }
-    
+
+    if (typeof particleSystem !== 'undefined' && particleSystem &&
+        skill.code !== SKILL_CODES.GLADIATOR_CAESAR && skill.code !== SKILL_CODES.IAI_FLASH &&
+        (skill.code !== SKILL_CODES.PHANTOM_SWAP || puppetBefore)) {
+      const puppet = this.gameState.puppet[playerId];
+      const endX = skill.code === SKILL_CODES.PUPPET_DEPLOY && puppet?.active ? puppet.x : player.position.x;
+      const facing = skill.code === SKILL_CODES.THUNDER_STEP || skill.code === SKILL_CODES.FLASH_CUT
+        ? Math.sign(endX - castX) || castFacing : castFacing;
+      particleSystem.createSkillEffect(skill.code, castX, castY, facing,
+        { travel: (endX - castX) * facing, aim: (aimX - castX) * facing, charge: skill.chargeTime });
+    }
   }
 
   executeObjectionParry(player, opponent, skill, playerSide, playerId) {
@@ -15145,7 +15160,6 @@
     this.gameState.projectiles.push(projectile);
     
     
-    this.addVisualEffect(projectile.x, projectile.y, 'projectile_start', this.getProjectileIcon(type));
   }
 
   // ? 靽桀儔嚗溶??getProjectileIcon ?寞?
@@ -15337,17 +15351,20 @@
         // 嚙踢???怎???寞?
         if (projectile.type === 'fireball' && typeof particleSystem !== 'undefined' && particleSystem) {
           particleSystem.createFireballExplosionEffect(projectile.x, projectile.y);
-          this.addCombatLog(`靈爆符命中敵人！`, ownerSide, 'damage');
+          this.addCombatLog(`火球術命中敵人！`, ownerSide, 'damage');
         }
         
         // ?? 瘞湧????寞?
         if (projectile.type === 'waterdragon' && typeof particleSystem !== 'undefined' && particleSystem) {
           particleSystem.createWaterDragonExplosionEffect(projectile.x, projectile.y);
-          this.addCombatLog(`靈爆符命中敵人！`, ownerSide, 'damage');
+          this.addCombatLog(`水龍彈命中敵人！`, ownerSide, 'damage');
         }
         
         // ? ??蝚血銝?
         if (projectile.type === 'spiritbomb') {
+          if (typeof particleSystem !== 'undefined' && particleSystem) {
+            particleSystem.createSkillEffect('SPI_001', projectile.x, projectile.y + 29, 1, { impact: true });
+          }
           this.addCombatLog(`靈爆符命中敵人！`, ownerSide, 'damage');
         }
         
@@ -16386,9 +16403,6 @@
       opponent.effects.slowed = now + skill.slowDuration;
       opponent.effects.slowPercent = Math.max(opponent.effects.slowPercent || 0, skill.slowPercent);
       this.addVisualEffect(opponent.position.x, opponent.position.y, 'slow', '??');
-      if (typeof particleSystem !== 'undefined' && particleSystem) {
-        particleSystem.createSkillEffect(skill.code, player.position.x, player.position.y, player.facing);
-      }
     } else {
       this.addCombatLog(`?砍蔣?穿?`, playerSide, 'status');
     }
@@ -16456,7 +16470,8 @@
 
       // ?寞?
       if (typeof particleSystem !== 'undefined' && particleSystem) {
-        particleSystem.createSkillEffect(skill.code, opponent.position.x, opponent.position.y, player.facing);
+        particleSystem.createSkillEffect(skill.code, preIaiX, player.position.y, preIaiFacing,
+          { travel: (postIaiX - preIaiX) * preIaiFacing });
       }
 
       this.triggerScreenInvert(skill.invertDuration || 300);
@@ -17930,32 +17945,8 @@
       }
 
       if (strike.phase === 'strike') {
-        // Massive dark-blue lightning from top to bottom
-        const strikeElapsed = now - strike.strikeStartTime;
-        const strikeDuration = strike.strikeDuration || 200;
-        const alpha = 1 - (strikeElapsed / strikeDuration) * 0.5;
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, alpha);
-
-        // Draw 3 overlapping lightning bolts for thickness
-        for (let i = 0; i < 3; i++) {
-          const lw = (i === 0) ? 4 : (i === 1) ? 2 : 1;
-          const col = (i === 0) ? '#00BFFF' : (i === 1) ? '#00FFFF' : '#FFFFFF';
-          this.drawLightning(ctx, x + (Math.random() - 0.5) * 6, 0,
-            x + (Math.random() - 0.5) * 6, this.canvasHeight,
-            12, 20 - i * 5, lw, col);
-        }
-
-        // Bright flash at ground impact
-        const groundY = this.canvasHeight - 60;
-        ctx.fillStyle = 'rgba(0, 255, 255, 0.4)';
-        ctx.shadowColor = '#00FFFF';
-        ctx.shadowBlur = 30;
-        ctx.beginPath();
-        ctx.ellipse(x, groundY, halfW + 20, 15, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.restore();
+        const t = Math.min(1, Math.max(0, (now - strike.strikeStartTime) / (strike.strikeDuration || 200)));
+        drawSkyStrike(ctx, x, this.canvasHeight - 60, t, particleSystem.maxParticles > 44);
       }
     });
 
