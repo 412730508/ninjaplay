@@ -556,6 +556,8 @@ class ParticleSystem {
 
   // Keep skill silhouettes independent of the expendable spark budget.
   createSkillEffect(code, x, y, facing = 1, context = {}) {
+    // Live channels draw their own opening, pulses and release.
+    if (context.sustained) return;
     const [family, slot] = code.split('_');
     const palette = CAST_ART[family];
     const art = palette?.[Number(slot) + 1];

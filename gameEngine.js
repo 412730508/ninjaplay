@@ -2770,37 +2770,7 @@
   renderProjectiles() {
     this.gameState.projectiles.forEach(projectile => {
       if (projectile.type === 'stephenSteak') {
-        const ctx = this.ctx;
-        ctx.save();
-        ctx.translate(projectile.x, projectile.y);
-        ctx.strokeStyle = 'rgba(245, 194, 145, 0.52)';
-        ctx.lineWidth = 3;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-projectile.direction * 13, -5);
-        ctx.lineTo(-projectile.direction * 31, -9);
-        ctx.moveTo(-projectile.direction * 15, 5);
-        ctx.lineTo(-projectile.direction * 25, 8);
-        ctx.stroke();
-        ctx.rotate((Date.now() - projectile.createdAt) * 0.013 * projectile.direction);
-        ctx.shadowColor = '#ff8b4f';
-        ctx.shadowBlur = 12;
-        ctx.fillStyle = '#7b3027';
-        ctx.strokeStyle = '#f5bb86';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 18, 12, -0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#e3a17b';
-        ctx.beginPath();
-        ctx.ellipse(-2, -1, 9, 5, -0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fff0d5';
-        ctx.beginPath();
-        ctx.ellipse(-4, -1, 3, 2, -0.3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        SignatureSkills.thrown(this.ctx, projectile, Date.now());
       } else if (projectile.type === 'venomdart') {
         // 瘥?寞?皜脫? - 撠憌敶Ｙ?
         this.ctx.save();
@@ -10658,6 +10628,8 @@
         ultimate.phase = 'swallow';
         ultimate.startedAt = swallowStart;
         ultimate.captureDistance = Math.hypot(target.position.x - player.position.x, target.position.y - player.position.y);
+        ultimate.pullX = target.position.x - player.position.x;
+        ultimate.pullY = target.position.y - player.position.y;
         ultimate.endsAt = swallowStart + seconds * 1000;
         ultimate.nextTick = swallowStart + 1000;
         const targetSide = ultimate.target === this.players.player1 ? 'player1' : 'player2';
@@ -10804,6 +10776,7 @@
       target.yangSwallowedBy = null;
       target.position.x = Math.max(60, Math.min(this.canvasWidth - 60, player.position.x + ultimate.facing * 400));
       target.position.y = player.position.y;
+      this.gameState.effects.push({ type: 'spit', ...player.position, to: target.position.x, startTime: now, duration: 270 });
       this.applyStephenSlow(target, 0.4, 2000, now);
     }
     player.yangUltimate = null;
@@ -10842,66 +10815,6 @@
       if (!player || player.id !== 'yanghong') continue;
       const x = player.position.x;
       const y = player.position.y;
-      const coffee = player.yangCoffee;
-      if (coffee) {
-        const progress = Math.min(1, (now - coffee.startedAt) / coffee.skill.maxDuration);
-        const facing = player.facing || 1;
-        const length = coffee.skill.range * (0.55 + progress * 0.45);
-        ctx.save();
-        ctx.translate(x + facing * 18, y - 37);
-        ctx.scale(facing, 1);
-        ctx.lineCap = 'round';
-        const flow = ctx.createLinearGradient(0, 0, length, 0);
-        flow.addColorStop(0, 'rgba(255,235,199,.88)'); flow.addColorStop(.22, 'rgba(198,116,58,.86)'); flow.addColorStop(.7, 'rgba(122,59,36,.56)'); flow.addColorStop(1, 'rgba(244,208,159,.03)');
-        ctx.shadowColor = '#e6a36a'; ctx.shadowBlur = 14;
-        ctx.strokeStyle = flow; ctx.lineWidth = 15 + Math.sin(now * .02) * 2;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(length * .25, -19, length * .45, 18, length * .7, -5); ctx.bezierCurveTo(length * .82, -18, length * .91, 7, length, 0); ctx.stroke();
-        ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,244,214,.82)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(2, -2); ctx.bezierCurveTo(length * .24, -12, length * .42, 11, length * .69, -5); ctx.bezierCurveTo(length * .82, -14, length * .9, 2, length, 0); ctx.stroke();
-        for (let i = 0; i < 3; i++) {
-          const t = ((now * .0012 + i / 3) % 1);
-          const px = t * length;
-          const py = Math.sin(t * Math.PI * 4 + now * .005) * 8;
-          ctx.fillStyle = `rgba(255,241,210,${.82 - t * .55})`;
-          ctx.beginPath(); ctx.ellipse(px, py, 4 * (1 - t * .45), 2.5 * (1 - t * .45), 0, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.strokeStyle = 'rgba(255,220,162,.7)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(length, 0, 11 + Math.sin(now * .01) * 2, 7, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
-
-      const ultimate = player.yangUltimate;
-      if (ultimate) {
-        const facing = ultimate.facing || 1;
-        ctx.save(); ctx.translate(x + facing * 16, y - 54); ctx.scale(facing, 1);
-        if (ultimate.phase === 'windup') {
-          const p = Math.min(1, (now - ultimate.startedAt) / ultimate.skill.windup);
-          ctx.strokeStyle = `rgba(255,223,199,${.28 + p * .65})`; ctx.lineWidth = 5 + p * 5; ctx.shadowColor = '#f48d93'; ctx.shadowBlur = 16;
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(28, -26, 48, 12, 78 + p * 35, -4); ctx.stroke();
-          ctx.setLineDash([5, 7]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,195,179,.8)'; ctx.beginPath(); ctx.moveTo(10, 17); ctx.lineTo(ultimate.skill.range, 17); ctx.stroke(); ctx.setLineDash([]);
-          if (ultimate.target) {
-            const tx = (ultimate.target.position.x - x) * facing - 16;
-            const ty = ultimate.target.position.y - y + 19;
-            ctx.strokeStyle = `rgba(255,177,185,${.55 + p * .4})`;
-            ctx.lineWidth = 4 + p * 4;
-            ctx.beginPath(); ctx.moveTo(78 + p * 35, -4); ctx.quadraticCurveTo(tx * .75, -34, tx, ty); ctx.stroke();
-            ctx.beginPath(); ctx.ellipse(tx, ty, 27 - p * 8, 43 - p * 12, 0, 0, Math.PI * 2); ctx.stroke();
-          }
-        } else {
-          const pullProgress = Math.min(1, Math.max(0, (now - ultimate.startedAt) / 230));
-          const tx = 25 + (ultimate.captureDistance || 0) * (1 - pullProgress);
-          const swirl = now * .009;
-          ctx.strokeStyle = 'rgba(248,119,135,.95)'; ctx.lineWidth = 13; ctx.lineCap = 'round'; ctx.shadowColor = '#ff8295'; ctx.shadowBlur = 20;
-          ctx.beginPath(); ctx.moveTo(0, 0); ctx.bezierCurveTo(18, -20, Math.max(26, tx * .75), 18, tx, 0); ctx.stroke();
-          ctx.strokeStyle = 'rgba(255,229,216,.88)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -3); ctx.bezierCurveTo(18, -23, Math.max(26, tx * .75), 15, tx, -2); ctx.stroke();
-          ctx.shadowBlur = 0;
-          for (let i = 0; i < 3; i++) {
-            ctx.save(); ctx.translate(tx, -5); ctx.rotate(swirl + i * Math.PI * 2 / 3); ctx.strokeStyle = i === 1 ? 'rgba(255,244,220,.92)' : 'rgba(196,117,73,.82)'; ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.ellipse(0, 0, 20 + i * 2, 8 + i, 0, .15, Math.PI * 1.65); ctx.stroke(); ctx.restore();
-          }
-        }
-        ctx.restore();
-      }
       if (player.effects.yangHongShield > 0 && player.effects.yangHongShieldUntil > now) {
         const pulse = Math.sin(now * 0.014) * 3;
         ctx.save();
@@ -10939,125 +10852,8 @@
   }
 
   renderStephenZones() {
-    const ctx = this.ctx;
-    const now = Date.now();
-    for (const player of Object.values(this.players)) {
-      if (!player || player.id !== 'stephen') continue;
-      const ultimate = player.stephenUltimate;
-      if (ultimate && now < ultimate.endsAt) {
-        ctx.save();
-        if (ultimate.form === 'steak') {
-          // A cast-iron griddle travels with Stephen. Its rim is the actual 140px area.
-          const x = player.position.x;
-          const y = player.position.y - 10;
-          const r = ultimate.skill.radius;
-          const age = ultimate.skill.duration - (ultimate.endsAt - now);
-          const glow = 0.72 + Math.sin(age * 0.011) * 0.12;
-          const plate = ctx.createRadialGradient(x, y, 8, x, y, r);
-          plate.addColorStop(0, '#241b1a');
-          plate.addColorStop(0.7, '#44221c');
-          plate.addColorStop(1, '#b4512c');
-          ctx.shadowColor = '#ee6c30';
-          ctx.shadowBlur = 18 * glow;
-          ctx.fillStyle = plate;
-          ctx.beginPath(); ctx.ellipse(x, y, r, 42, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.shadowBlur = 0;
-          ctx.save();
-          ctx.beginPath(); ctx.ellipse(x, y, r - 6, 37, 0, 0, Math.PI * 2); ctx.clip();
-          ctx.strokeStyle = `rgba(255, 151, 76, ${0.43 * glow})`;
-          ctx.lineWidth = 3;
-          for (let offset = -r; offset <= r; offset += 24) {
-            ctx.beginPath(); ctx.moveTo(x + offset - 36, y - 45); ctx.lineTo(x + offset + 36, y + 45); ctx.stroke();
-          }
-          ctx.strokeStyle = 'rgba(255, 202, 127, 0.28)';
-          ctx.lineWidth = 1;
-          for (let offset = -r; offset <= r; offset += 24) {
-            ctx.beginPath(); ctx.moveTo(x + offset + 36, y - 45); ctx.lineTo(x + offset - 36, y + 45); ctx.stroke();
-          }
-          ctx.restore();
-          ctx.strokeStyle = '#e4a26b';
-          ctx.lineWidth = 5;
-          ctx.beginPath(); ctx.ellipse(x, y, r, 42, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = '#2a1a17';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.ellipse(x, y, r - 5, 37, 0, 0, Math.PI * 2); ctx.stroke();
-          ctx.strokeStyle = 'rgba(255, 158, 85, 0.34)';
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.ellipse(x, player.position.y, r, 85, 0, 0, Math.PI * 2); ctx.stroke();
-          // A small heat shimmer communicates damage ticks without filling the arena with sparks.
-          for (let i = -2; i <= 2; i++) {
-            const sx = x + i * 43;
-            const rise = (age * 0.035 + i * 13 + 80) % 44;
-            ctx.strokeStyle = `rgba(255, 203, 146, ${0.34 * (1 - rise / 44)})`;
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(sx, y - 20 - rise);
-            ctx.bezierCurveTo(sx - 8, y - 32 - rise, sx + 9, y - 39 - rise, sx + 2, y - 50 - rise);
-            ctx.stroke();
-          }
-        } else {
-          // Breath begins at his mouth, rolls forward, and has a readable fixed facing/range.
-          const range = ultimate.skill.range;
-          const halfWidth = ultimate.skill.width / 2;
-          const age = ultimate.skill.duration - (ultimate.endsAt - now);
-          ctx.translate(player.position.x + ultimate.facing * 22, player.position.y - 55);
-          ctx.scale(ultimate.facing, 1);
-          const plume = ctx.createLinearGradient(0, 0, range, 0);
-          plume.addColorStop(0, 'rgba(210, 218, 216, 0.48)');
-          plume.addColorStop(0.5, 'rgba(137, 158, 161, 0.34)');
-          plume.addColorStop(1, 'rgba(82, 113, 121, 0.12)');
-          ctx.fillStyle = plume;
-          ctx.beginPath();
-          ctx.moveTo(0, -9);
-          ctx.bezierCurveTo(range * 0.28, -28, range * 0.62, 4 - halfWidth, range, 55 - halfWidth);
-          ctx.lineTo(range, 55 + halfWidth);
-          ctx.bezierCurveTo(range * 0.62, 66 + halfWidth, range * 0.28, 28, 0, 9);
-          ctx.closePath(); ctx.fill();
-          ctx.save(); ctx.clip();
-          for (let band = 0; band < 5; band++) {
-            const step = ((age * 0.21 + band * 67) % range);
-            const wobble = step / range * 55 + Math.sin(age * 0.006 + band * 1.6) * 11;
-            ctx.strokeStyle = `rgba(231, 237, 231, ${0.28 * (1 - step / range)})`;
-            ctx.lineWidth = 14 + step * 0.06;
-            ctx.beginPath();
-            ctx.moveTo(step - 20, wobble - 28);
-            ctx.bezierCurveTo(step + 24, wobble - 21, step - 20, wobble + 20, step + 30, wobble + 28);
-            ctx.stroke();
-          }
-          ctx.restore();
-          ctx.strokeStyle = 'rgba(230, 237, 231, 0.48)';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(0, -9); ctx.bezierCurveTo(range * 0.28, -28, range * 0.62, 4 - halfWidth, range, 55 - halfWidth); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(0, 9); ctx.bezierCurveTo(range * 0.28, 28, range * 0.62, 66 + halfWidth, range, 55 + halfWidth); ctx.stroke();
-        }
-        ctx.restore();
-      }
-      if (player.stephenSmokeUntil > now && player.stephenSmokeInvisibleUntil <= now) {
-        ctx.save();
-        const x = player.position.x;
-        const y = player.position.y - 38;
-        const radius = player.skills.normal.radius;
-        const time = now * 0.003;
-        const haze = ctx.createRadialGradient(x, y, 3, x, y, radius);
-        haze.addColorStop(0, 'rgba(36, 46, 54, 0.78)');
-        haze.addColorStop(0.7, 'rgba(107, 126, 136, 0.48)');
-        haze.addColorStop(1, 'rgba(199, 214, 215, 0.05)');
-        ctx.fillStyle = haze;
-        ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
-        for (let cloud = 0; cloud < 7; cloud++) {
-          const angle = cloud * Math.PI * 2 / 7 + time * 0.42;
-          const drift = radius * (0.45 + 0.07 * Math.sin(time + cloud));
-          const cx = x + Math.cos(angle) * drift;
-          const cy = y + Math.sin(angle) * drift * 0.75;
-          ctx.fillStyle = cloud % 2 ? 'rgba(167, 183, 188, 0.22)' : 'rgba(62, 77, 84, 0.36)';
-          ctx.beginPath(); ctx.arc(cx, cy, 15 + 3 * Math.sin(time + cloud), 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.strokeStyle = 'rgba(207, 222, 222, 0.5)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(x, y, radius, Math.PI * 0.1, Math.PI * 0.8); ctx.stroke();
-        ctx.restore();
-      }
-    }
+    const now = this.gameState.paused && this.effectFrameTime ? this.effectFrameTime : Date.now();
+    SignatureSkills.ground(this, now, typeof particleSystem === 'undefined' || particleSystem.maxParticles > 44);
   }
 
   renderStephenCombatCues() {
@@ -11068,27 +10864,6 @@
       const x = player.position.x;
       const y = player.position.y;
       ctx.save();
-      if (player.stephenChargeStart) {
-        const strength = Math.min(1, (now - player.stephenChargeStart) / player.skills.normal.maxCharge);
-        const meatX = x + player.facing * 18;
-        ctx.strokeStyle = `rgba(247, 196, 144, ${0.24 + strength * 0.5})`;
-        ctx.lineWidth = 2;
-        for (let wisp = 0; wisp < 2; wisp++) {
-          const drift = (now * 0.03 + wisp * 19) % 23;
-          ctx.beginPath();
-          ctx.moveTo(meatX + wisp * 9 - 4, y - 39 - drift);
-          ctx.bezierCurveTo(meatX - 8 + wisp * 9, y - 48 - drift, meatX + 9 + wisp * 9, y - 51 - drift, meatX + wisp * 9, y - 61 - drift);
-          ctx.stroke();
-        }
-      }
-      if (player.stephenEatingUntil > now) {
-        ctx.globalAlpha = 1;
-        const remaining = Math.min(1, (player.stephenEatingUntil - now) / player.skills.normal.eatDuration);
-        ctx.strokeStyle = '#e8c296'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(x, y - 72, 15, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - remaining)); ctx.stroke();
-        ctx.fillStyle = '#8a3f2c';
-        ctx.beginPath(); ctx.ellipse(x + player.facing * 20, y - 63, 9 * remaining + 3, 5 * remaining + 2, -0.3, 0, Math.PI * 2); ctx.fill();
-      }
       if (player.stephenSwitchAt && now - player.stephenSwitchAt < 650) {
         const phase = (now - player.stephenSwitchAt) / 650;
         ctx.globalAlpha = 1 - phase;
@@ -11448,6 +11223,8 @@
       elapsed: 0
     };
     // End active channels and summoned effects before reusing the arena.
+    this.gameState.effects = this.gameState.effects.filter(e =>
+      e.type !== 'fault' && e.type !== 'jadeBreak' && e.type !== 'spit');
     this.effectFrameTime = 0;
     this.gameState.shamisenCanon = {};
     this.gameState.azureUlt = { player1: null, player2: null };
@@ -12551,7 +12328,7 @@
       this.clearSkillReady(playerId, 'normal');
       this.playAnimation(player, 'coffeePour');
       if (typeof particleSystem !== 'undefined' && particleSystem) {
-        particleSystem.createSkillEffect(selectedSkill.code, player.position.x, player.position.y, player.facing);
+        particleSystem.createSkillEffect(selectedSkill.code, player.position.x, player.position.y, player.facing, { sustained: true });
       }
       return;
     }
@@ -13342,14 +13119,8 @@
         // ? 撗拙?霅琿?
         this.addCombatLog(`${player.name} 使用 岩壁護體！`, playerSide, 'skill');
         player.effects.blocking = now + skill.duration;
-        this.addVisualEffect(player.position.x, player.position.y, 'earth', '?');
-        
-        // ? ??賜????剜撗拍蝣??寞?
+        // The optional barrier still appears at the original expiry time.
         setTimeout(() => {
-          if (typeof particleSystem !== 'undefined' && particleSystem && particleSystem.createRockShatterEffect) {
-            particleSystem.createRockShatterEffect(player.position.x, player.position.y);
-          }
-          this.addVisualEffect(player.position.x, player.position.y, 'rock_shatter', '💥');
           if (skill.shatterWall && player.hp > 0) {
             if (!this.gameState.talentBarriers) this.gameState.talentBarriers = [];
             this.gameState.talentBarriers.push({
@@ -13436,7 +13207,8 @@
           
         }
         
-        this.addVisualEffect(player.position.x, player.position.y, 'earthquake', '💥');
+        this.gameState.effects.push({ type: 'fault', x: castX, y: castY, inner: innerRange,
+          outer: outerRange, startTime: now, duration: 870 });
         if (skill.rubbleAftershock) {
           if (!this.gameState.hazards) this.gameState.hazards = [];
           this.gameState.hazards.push({
@@ -13757,7 +13529,8 @@
       const facing = skill.code === SKILL_CODES.THUNDER_STEP || skill.code === SKILL_CODES.FLASH_CUT
         ? Math.sign(endX - castX) || castFacing : castFacing;
       particleSystem.createSkillEffect(skill.code, castX, castY, facing,
-        { travel: (endX - castX) * facing, aim: (aimX - castX) * facing, charge: skill.chargeTime });
+        { travel: (endX - castX) * facing, aim: (aimX - castX) * facing, charge: skill.chargeTime,
+          sustained: /^(ROC|STP|YH)_/.test(skill.code) });
     }
   }
 
@@ -15433,6 +15206,10 @@
     // ?潭?瑼Ｘ (撗拙?霅琿?)
     if (!options.trueDamage && !options.isDamageOverTime && target.effects.blocking > now) {
       target.effects.blocking = 0;
+      if (target.id === 'doton') {
+        this.gameState.effects.push({ type: 'jadeBreak', x: target.position.x + target.facing * 41,
+          y: target.position.y - 9, startTime: now, duration: 370 });
+      }
       target.effects.counterAttack = now + 10000;
       
       // 撗拙?霅琿??潭???
@@ -15447,7 +15224,7 @@
         this.addDamageNumber(target.position.x, target.position.y - 30, healAmount, 'heal');
       }
       
-      this.addVisualEffect(target.position.x, target.position.y, 'blocked', '??');
+      if (target.id !== 'doton') this.addVisualEffect(target.position.x, target.position.y, 'blocked', '??');
       result.blocked = true;
       return result;
     }

@@ -4,10 +4,10 @@ import vm from 'node:vm';
 
 let now = 100000;
 const context = vm.createContext({
-  console, Date: class extends Date { static now() { return now; } },
+  console, Path2D: class {}, Date: class extends Date { static now() { return now; } },
   setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}
 });
-for (const file of ['characters', 'balance', 'talents', 'particleSystem', 'sustainedEffects', 'gameEngine']) {
+for (const file of ['characters', 'balance', 'talents', 'particleSystem', 'signatureSkills', 'sustainedEffects', 'gameEngine']) {
   vm.runInContext(readFileSync(new URL('../' + file + '.js', import.meta.url), 'utf8'), context);
 }
 const { NinjaGame, SustainedEffects, particleSystem } = vm.runInContext('({ NinjaGame, SustainedEffects, particleSystem })', context);
@@ -73,3 +73,48 @@ assert.equal(draw(shield,now + 100).length,0);
 shield.resetGame();
 assert.equal(draw(shield,now + 130).length,0);
 console.log('Sustained effects: motion, reduced detail, expiry, interruption, shield impact, capture and reset OK');
+
+function ground(game,time,detail=true) {
+  calls=[]; depth=0;
+  const count=particleSystem.particles.length;
+  vm.runInContext('SignatureSkills',context).ground(game,time,detail);
+  assert.equal(depth,0);
+  assert.equal(particleSystem.particles.length,count);
+  return calls;
+}
+const rock=setup('doton');
+rock.useSkill('player1','normal');
+assert.ok(rock.dealDamage(rock.players.player1,10,'player2').blocked);
+assert.equal(draw(rock,now+45).length,0);
+assert.ok(ground(rock,now+45).length);
+assert.equal(ground(rock,now+420).length,0);
+rock.useSkill('player1','ultimate');
+assert.ok(ground(rock,now+540,false).length);
+rock.resetGame();
+assert.equal(ground(rock,now+45).length,0);
+
+const cook=setup('stephen');
+const chef=cook.players.player1;
+chef.stephenForm='smoke'; chef.skills=chef.forms.smoke;
+cook.useSkill('player1','normal');
+assert.equal(ground(cook,now+400).length+draw(cook,now+400).length,0);
+assert.ok(ground(cook,now+2500).length);
+chef.effects.stunned=now+200;
+cook.updateStephenSystems();
+assert.equal(ground(cook,now+2500).length,0);
+
+const capture=setup('yanghong');
+const caster=capture.players.player1;
+caster.yangWallet=80;
+caster.facing=-1;
+capture.useSkill('player1','ultimate');
+assert.ok(draw(capture,now+200).length);
+now+=320; capture.updateYangHongSystems();
+assert.equal(caster.yangUltimate.pullX,130);
+assert.ok(draw(capture,now+50,false).length);
+caster.effects.stunned=now+100;
+capture.updateYangHongSystems();
+assert.ok(!caster.yangUltimate);
+assert.ok(ground(capture,now+65).length);
+assert.equal(ground(capture,now+280).length,0);
+console.log('Jade block, quake reset, smoke visibility, reverse capture and release OK');

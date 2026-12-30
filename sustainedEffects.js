@@ -65,23 +65,14 @@ const SustainedEffects = (() => {
     if (link.lastTickTime > link.startTime && u < .32) vfxStar(ctx, 0, 0, 26 * (1 - u / .32), '#ff92b3');
   }
 
-  function guardian(ctx, p, now, isRock) {
-    const left = (isRock ? p.effects.blocking : p.effects.parryActive) - now;
-    const size = clamp(left / 235);
-    const a = now * .005;
+  function guardian(ctx, p, now) {
+    const x = 46 * p.facing * clamp((p.effects.parryActive - now) / 235);
     for (let i = -1; i <= 1; i++) {
-      const x = (isRock ? (42 - Math.abs(i) * 10) * p.facing : 46 * p.facing) * size;
-      const y = i * 30 + Math.sin(a + i) * 3;
-      if (isRock) {
-        gem(ctx, x, y, 14, 21, '#643b22');
-        gem(ctx, x, y - 2, 10, 16, '#db9754');
-        stroke(ctx, '#ffe5ad', 2, x - 9, y, x, y - 18);
-      } else {
-        stroke(ctx, '#fff0a6', 2, x - 8, y, x + 8, y);
-        gem(ctx, x, y, 4, 9, '#ffca54');
-      }
+      const y = i * 30 + Math.sin(now * .005 + i) * 3;
+      stroke(ctx, '#fff0a6', 2, x - 8, y, x + 8, y);
+      gem(ctx, x, y, 4, 9, '#ffca54');
     }
-    if (!isRock) stroke(ctx, '#ffdd83', 2, 46 * p.facing * size, -40, 46 * p.facing * size, 40);
+    stroke(ctx, '#ffdd83', 2, x, -40, x, 40);
   }
 
   function ritual(ctx, p, now, detail) {
@@ -107,29 +98,9 @@ const SustainedEffects = (() => {
   }
 
   function channel(ctx, p, now, detail) {
-    const coffee = p.yangCoffee;
-    if (coffee && now < coffee.startedAt + coffee.skill.maxDuration) {
-      const t = (now - coffee.startedAt) / coffee.skill.tickRate;
-      const progress = clamp((now - coffee.startedAt) / coffee.skill.maxDuration);
-      const length = coffee.skill.range * p.facing;
-      ctx.beginPath();
-      for (let i = 0; i <= 24; i++) {
-        const u = i / 24;
-        ctx.lineTo(length * u, 5 + Math.sin(13 * u - t * Math.PI) * (7 + 6 * progress));
-      }
-      vfxLine(ctx, '#844620cc', 5); vfxLine(ctx, '#fff2c7', 2);
-      for (let i = 0; i < (detail ? 3 : 1); i++) {
-        const u = (t * .32 + i / 3) % 1;
-        vfxArc(ctx, length * u, 5, 15, 9, u * 12, 5, 4, '#ffe7b7');
-      }
-    }
-    const swallow = p.yangUltimate;
-    if (swallow?.phase === 'swallow' && swallow.endsAt > now) {
-      const t = (swallow.nextTick - now) / 1000;
-      const r = 32 + 22 * clamp(t);
-      vfxArc(ctx, 0, 0, r, r, now * .007, 4.8, 5, '#ff839c');
-      scales(ctx, r, now * .007, 4, Math.ceil((swallow.endsAt - now) / 1000), '#ffcb58', r);
-    }
+    if (p.yangCoffee) SignatureSkills.coffee(ctx, p, now, detail);
+    if (p.yangUltimate) SignatureSkills.tongue(ctx, p, now, detail);
+    if (p.stephenChargeStart || p.stephenEatingUntil > now) SignatureSkills.steak(ctx, p, now);
     if (p.stephenSmokeUntil > now) {
       for (let i = 0; i < 3; i++) {
         const u = (now / 1150 + i / 3) % 1;
@@ -150,16 +121,8 @@ const SustainedEffects = (() => {
           vfxLine(ctx, i % 2 ? '#ffbc5aa6' : '#fff0bfad', 2.5);
         }
       } else {
-        for (let i = 0; i < (detail ? 5 : 3); i++) {
-          const u = (age / 850 + i * .2) % 1;
-          vfxArc(ctx, ult.facing * u * ult.skill.range, 12 * Math.sin(9 * u), 12 + u * 22, 17 + 34 * u,
-            u * 8, 4, 6, '#dcf5ff8c');
-        }
+        SignatureSkills.dragon(ctx, ult, age);
       }
-    }
-    if (p.stephenChargeStart && p.skills.normal.maxCharge) {
-      const t = clamp((now - p.stephenChargeStart) / p.skills.normal.maxCharge);
-      scales(ctx, 37, now * .004, 8, Math.floor(8 * t), '#ffac5d', 42);
     }
   }
 
@@ -169,8 +132,8 @@ const SustainedEffects = (() => {
     ctx.save();
     ctx.translate(x, y);
     if (e.waterShieldActive > now) tide(ctx, p, now, detail);
-    if (e.blocking > now && p.id === 'doton') guardian(ctx, p, now, true);
-    if (e.parryActive > now) guardian(ctx, p, now, false);
+    if (e.blocking > now && p.id === 'doton') SignatureSkills.wall(ctx, p, now, detail);
+    if (e.parryActive > now) guardian(ctx, p, now);
     if (p.spiritChargeStart && p.id === 'rei' && e.casting > now) ritual(ctx, p, now, detail);
     if (p.id === 'ronin' && p.iaiFlashTimer && e.casting > now) {
       const u = clamp(1 - (e.casting - now) / p.skills.ultimate.channelTime);

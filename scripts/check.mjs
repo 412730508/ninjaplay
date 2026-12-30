@@ -312,6 +312,8 @@ try {
   }
 
   const engineContext = vm.createContext({ console, Math: Object.create(Math), setTimeout: () => 0, clearTimeout: () => {} });
+  engineContext.Path2D = class {};
+  vm.runInContext(readFileSync(resolve(root, 'signatureSkills.js'), 'utf8'), engineContext);
   vm.runInContext(readFileSync(resolve(root, 'characters.js'), 'utf8'), engineContext);
   vm.runInContext(engineSource, engineContext);
   const NinjaGame = vm.runInContext('NinjaGame', engineContext);
