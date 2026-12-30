@@ -124,15 +124,7 @@
     const nextMode = mode === 'b' ? 'b' : 'a';
     this.controlMode = nextMode;
 
-    // 切換途中不保留按鍵狀態，避免上一套鍵位卡住或誤放技能。
-    Object.keys(this.keys).forEach(key => { this.keys[key] = false; });
-    Object.values(this.skillPressed).forEach(state => {
-      state.normal = false;
-      state.ultimate = false;
-      state.attack = false;
-      state.defend = false;
-    });
-    this.attackBufferUntil = { player1: 0, player2: 0 };
+    this.clearBattleInput();
     return this.controlMode;
   }
 
@@ -513,13 +505,7 @@
   }
 
   startCountdown(duration = 3000) {
-    Object.keys(this.keys).forEach(key => { this.keys[key] = false; });
-    Object.values(this.skillPressed).forEach(state => {
-      state.normal = false;
-      state.ultimate = false;
-      state.attack = false;
-      state.defend = false;
-    });
+    this.clearBattleInput();
     this.gameState.countdown = { startedAt: Date.now(), duration, goDuration: 700 };
   }
 
@@ -8979,12 +8965,12 @@
     if (!this.players.player2?.fanForm) checkAndMarkReady('player2', 'ultimate', this.cooldowns.player2.ultimate, this.players.player2?.skills.ultimate.cooldown || 1000);
     
     // ? 靽桀儔嚗溶?蝳血?餅??＊蝷?
-    this.updateSkillCooldown('p1Attack', this.cooldowns.player1.attack, this.players.player1?.attackSpeed || 1000, now);
+    this.updateSkillCooldown('p1Attack', this.cooldowns.player1.attack, this.attackInterval('player1', now), now);
     this.updateSkillCooldown('p1Normal', this.cooldowns.player1.normal, (this.players.player1?.id === 'fanxiangyu' && this.players.player1?.fanNormalCooldown) || this.players.player1?.skills.normal.cooldown || 1000, now);
     this.updateSkillCooldown('p1Ultimate', this.cooldowns.player1.ultimate, this.players.player1?.skills.ultimate.cooldown || 1000, now);
     this.updateSkillCooldown('p1Defend', this.cooldowns.player1.defend, 2000, now); // ?儭??脩戌2蝘D
     
-    this.updateSkillCooldown('p2Attack', this.cooldowns.player2.attack, this.players.player2?.attackSpeed || 1000, now);
+    this.updateSkillCooldown('p2Attack', this.cooldowns.player2.attack, this.attackInterval('player2', now), now);
     this.updateSkillCooldown('p2Normal', this.cooldowns.player2.normal, (this.players.player2?.id === 'fanxiangyu' && this.players.player2?.fanNormalCooldown) || this.players.player2?.skills.normal.cooldown || 1000, now);
     this.updateSkillCooldown('p2Ultimate', this.cooldowns.player2.ultimate, this.players.player2?.skills.ultimate.cooldown || 1000, now);
     this.updateSkillCooldown('p2Defend', this.cooldowns.player2.defend, 2000, now); // ?儭??脩戌2蝘D
@@ -9035,7 +9021,9 @@
         element.appendChild(timeDisplay);
       }
       
-      const secondsLeft = Math.ceil(timeLeft / 1000);
+      const secondsLeft = elementId.endsWith('Attack')
+        ? (Math.ceil(timeLeft / 100) / 10).toFixed(1)
+        : Math.ceil(timeLeft / 1000);
       timeDisplay.textContent = secondsLeft;
       timeDisplay.style.display = 'block';
       
@@ -11200,9 +11188,7 @@
     this.gameState.winner = null;
     this.gameState.victoryAnimation = null;
     this.gameState.paused = false;
-    this.attackBufferUntil = { player1: 0, player2: 0 };
-    this.skillPressed.player1.attack = false;
-    this.skillPressed.player2.attack = false;
+    this.clearBattleInput();
     this.gameState.combatLog = [];
     
     // 皜蝎?蝟餌絞畾?
@@ -11326,16 +11312,33 @@
     
   }
 
+  clearBattleInput() {
+    for (const key of Object.keys(this.keys)) this.keys[key] = false;
+    for (const state of Object.values(this.skillPressed)) {
+      state.attack = state.normal = state.ultimate = state.defend = false;
+    }
+    this.attackBufferUntil.player1 = this.attackBufferUntil.player2 = 0;
+  }
+
+  battleKey(event) {
+    // IMEs can return "Process" for the physical attack key, even on keyup.
+    switch (event.code) {
+      case 'KeyW': return 'w';
+      case 'ArrowUp': return 'arrowup';
+      case 'Numpad4': return 'numpad4';
+      case 'Numpad5': return 'numpad5';
+      case 'Comma': return '<';
+      case 'Period': return '>';
+      default: return event.key.toLowerCase();
+    }
+  }
+
   setupEventListeners() {
+    window.addEventListener('blur', () => this.clearBattleInput());
     document.addEventListener('keydown', (e) => {
       // 選秀畫面使用同一組鍵盤鍵位，戰鬥引擎不應把選秀操作當成技能輸入。
       if (typeof gameState !== 'undefined' && ['tournamentScreen', 'tournamentTalentScreen'].includes(gameState.currentScreen)) return;
-      let key = e.key.toLowerCase();
-      if (e.code === 'Numpad4') key = 'numpad4';
-      if (e.code === 'Numpad5') key = 'numpad5';
-      // < 與 > 在多數鍵盤上是 ,／. 鍵；以實體按鍵辨識，不強迫按 Shift。
-      if (e.code === 'Comma') key = '<';
-      if (e.code === 'Period') key = '>';
+      const key = this.battleKey(e);
       if (this.isCountdownBeforeGo()) {
         e.preventDefault();
         return;
@@ -11364,13 +11367,13 @@
       }
       
       if (this.keys.hasOwnProperty(key)) {
-        if (!this.keys[key] && key === 'w') {
-          this.skillPressed.player1.attack = false;
-          this.attackBufferUntil.player1 = Date.now() + 160;
-        }
-        if (!this.keys[key] && key === 'arrowup') {
-          this.skillPressed.player2.attack = false;
-          this.attackBufferUntil.player2 = Date.now() + 160;
+        const side = key === 'w' ? 'player1' : key === 'arrowup' ? 'player2' : null;
+        if (side) {
+          e.preventDefault();
+          if (e.repeat || this.gameState.paused || e.ctrlKey || e.metaKey || e.altKey) return;
+          // One pending press per player. A real down edge also recovers a lost keyup.
+          this.skillPressed[side].attack = false;
+          this.attackBufferUntil[side] = Date.now() + 280;
         }
         this.keys[key] = true;
         e.preventDefault();
@@ -11379,11 +11382,7 @@
     
     document.addEventListener('keyup', (e) => {
       if (typeof gameState !== 'undefined' && ['tournamentScreen', 'tournamentTalentScreen'].includes(gameState.currentScreen)) return;
-      let key = e.key.toLowerCase();
-      if (e.code === 'Numpad4') key = 'numpad4';
-      if (e.code === 'Numpad5') key = 'numpad5';
-      if (e.code === 'Comma') key = '<';
-      if (e.code === 'Period') key = '>';
+      const key = this.battleKey(e);
       const bindings = this.getControlBindings();
       const player2Keys = ['arrowleft', 'arrowright', 'arrowup', 'arrowdown', bindings.player2.normal, bindings.player2.ultimate];
 
@@ -11433,11 +11432,29 @@
     });
   }
 
+  handleAttackInput(side, key) {
+    const now = Date.now();
+    const pending = this.attackBufferUntil[side];
+    if (this.skillPressed[side].attack || (!this.keys[key] && !pending)) return;
+    if (!this.keys[key] && now > pending) {
+      // Allow a late frame only if the attack was ready inside the input window.
+      this.attackBufferUntil[side] = 0;
+      if (now - pending > 80 || this.cooldowns[side].attack + this.attackInterval(side, pending) > pending) return;
+    }
+    if (this.attack(side) !== false) {
+      this.skillPressed[side].attack = this.keys[key];
+      this.attackBufferUntil[side] = 0;
+    }
+  }
+
   handleInput() {
     if (this.gameState.paused || this.gameState.winner || this.isCountdownBeforeGo()) return;
 
     const player2CpuControlled = this.isCpuControlled('player2');
     const bindings = this.getControlBindings();
+    // Releasing guard and striking on the same frame should not cost a frame.
+    if (!this.keys.s && this.isPlayerDefending('player1')) this.endDefend('player1');
+    if ((player2CpuControlled || !this.keys.arrowdown) && this.isPlayerDefending('player2')) this.endDefend('player2');
 
     // ??蝘餃??? - ?脩戌???賜宏??
     if (this.keys['a'] && !this.isPlayerDefending('player1')) this.movePlayer('player1', -1);
@@ -11446,12 +11463,7 @@
     if (!player2CpuControlled && this.keys['arrowright'] && !this.isPlayerDefending('player2')) this.movePlayer('player2', 1);
     
     // ?餅?????- ?芸擐活???孛?潘??脩戌???賭蝙??
-    if (!this.skillPressed.player1.attack && (this.keys['w'] || this.attackBufferUntil.player1 > Date.now()) && !this.isPlayerDefending('player1')) {
-      if (this.attack('player1') !== false) {
-        this.skillPressed.player1.attack = true;
-        this.attackBufferUntil.player1 = 0;
-      }
-    }
+    this.handleAttackInput('player1', 'w');
     if (this.keys[bindings.player1.normal] && !this.skillPressed.player1.normal && !this.isPlayerDefending('player1')) {
       this.useSkill('player1', 'normal');
       this.skillPressed.player1.normal = true;
@@ -11461,12 +11473,7 @@
       this.skillPressed.player1.ultimate = true;
     }
     
-    if (!player2CpuControlled && !this.skillPressed.player2.attack && (this.keys['arrowup'] || this.attackBufferUntil.player2 > Date.now()) && !this.isPlayerDefending('player2')) {
-      if (this.attack('player2') !== false) {
-        this.skillPressed.player2.attack = true;
-        this.attackBufferUntil.player2 = 0;
-      }
-    }
+    if (!player2CpuControlled) this.handleAttackInput('player2', 'arrowup');
     if (!player2CpuControlled && this.keys[bindings.player2.normal] && !this.skillPressed.player2.normal && !this.isPlayerDefending('player2')) {
       this.useSkill('player2', 'normal');
       this.skillPressed.player2.normal = true;
@@ -11485,11 +11492,6 @@
       }
       // ???脩戌銝??湔?脩戌?孵?
       this.updateDefendDirection('player1');
-    } else {
-      // 擛??,蝯??脩戌
-      if (this.gameState.defending.player1.active) {
-        this.endDefend('player1');
-      }
     }
     
     // ?拙振2 (?)
@@ -11500,11 +11502,6 @@
       }
       // ???脩戌銝??湔?脩戌?孵?
       this.updateDefendDirection('player2');
-    } else {
-      // 擛??,蝯??脩戌
-      if (this.gameState.defending.player2.active) {
-        this.endDefend('player2');
-      }
     }
   }
 
@@ -11599,6 +11596,29 @@
     player.position.x = Math.max(80, Math.min(this.canvasWidth - 80, player.position.x));
   }
 
+  attackInterval(side, now) {
+    const player = this.players[side];
+    if (!player) return 1000;
+    let delay = player.attackSpeed;
+    if (player.id === 'gladiator' && player.gladiatorBerserkUntil > now) delay = player.passive.berserkAttackSpeed;
+    if (player.id === 'ranger' && player.effects.stealthAttackSpeedBuff > now) delay = player.skills.ultimate.boostedAttackSpeed;
+    if (player.gladiatorArenaBuffUntil > now) delay *= player.gladiatorArenaAttackSpeedMultiplier || 0.8;
+    if (player.id === 'ranger' && player.rangerReloadUntil > now) {
+      const refill = player.rangerLastShotTime ? player.rangerLastShotTime + (player.ammoIdleRefill || 2100) : Infinity;
+      delay = Math.max(delay, Math.min(refill, player.rangerReloadUntil) - this.cooldowns[side].attack);
+    }
+    return delay;
+  }
+
+  refreshRangerAmmo(player, now) {
+    const idle = player.rangerLastShotTime && now - player.rangerLastShotTime >= (player.ammoIdleRefill || 2100);
+    if (idle || (player.rangerReloadUntil && player.rangerReloadUntil <= now)) {
+      player.rangerAmmo = player.ammoMax || 7;
+      player.rangerReloadUntil = 0;
+      if (idle) player.rangerLastShotTime = 0;
+    }
+  }
+
   attack(playerId) {
     const now = Date.now();
     const player = this.players[playerId];
@@ -11617,25 +11637,12 @@
     // ?儭?Exile Blade: block attacks during execution
     if (player.isExecuting) return false;
     
-    // ? 蝎暸????恍銵????
-    let effectiveAttackSpeed = player.id === 'gladiator' && player.gladiatorBerserkUntil > now
-      ? player.passive.berserkAttackSpeed
-      : player.attackSpeed;
-    if (player.effects.stealthAttackSpeedBuff > now && player.id === 'ranger') {
-      effectiveAttackSpeed = player.skills.ultimate.boostedAttackSpeed;
-    }
-    if (player.gladiatorArenaBuffUntil > now) effectiveAttackSpeed *= (player.gladiatorArenaAttackSpeedMultiplier || 0.8);
-    if (now - this.cooldowns[playerId].attack < effectiveAttackSpeed) return false;
-
-    // Reloading must not consume the attack cooldown or play an empty swing.
+    // Input runs before the timer update. Refill before spending the first arrow.
     if (player.id === 'ranger') {
       if (player.rangerAmmo === undefined) player.rangerAmmo = player.ammoMax || 7;
-      if (player.rangerLastShotTime && now - player.rangerLastShotTime >= (player.ammoIdleRefill || 2100)) {
-        player.rangerAmmo = player.ammoMax || 7;
-        player.rangerReloadUntil = 0;
-      }
-      if (player.rangerReloadUntil > now) return false;
+      this.refreshRangerAmmo(player, now);
     }
+    if (now - this.cooldowns[playerId].attack < this.attackInterval(playerId, now)) return false;
     
     this.cooldowns[playerId].attack = now;
     
@@ -11725,7 +11732,7 @@
       if (player.rangerAmmo <= 0) {
         player.rangerAmmo = 0;
         player.rangerReloadUntil = now + (player.ammoReloadTime || 2000);
-        this.addCombatLog(`暈眩結束了！`, playerId, 'status');
+        this.addCombatLog('箭矢用盡，正在裝填。', playerId, 'status');
       }
       
       // ? 鋡怠?閮嚗?嗅???
@@ -15619,17 +15626,7 @@
           player.nextTalentAmmoRefill = now + player.ammoAutoRefill;
         }
       }
-      // ?蔭 2.1s ?芸?憛急遛
-      if (player.rangerLastShotTime && (now - player.rangerLastShotTime) >= (player.ammoIdleRefill || 2100)) {
-        player.rangerAmmo = player.ammoMax || 7;
-        player.rangerReloadUntil = 0;
-        player.rangerLastShotTime = 0;
-      }
-      // 鋆‵??唳?敺?憛急遛
-      if (player.rangerReloadUntil && player.rangerReloadUntil <= now) {
-        player.rangerAmmo = player.ammoMax || 7;
-        player.rangerReloadUntil = 0;
-      }
+      this.refreshRangerAmmo(player, now);
     });
 
     // === 霅瑞泵頛芾??湔 ===

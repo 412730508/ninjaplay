@@ -374,7 +374,7 @@
     <script src="mapSystem.js?v=grove-1"></script>
     <script src="stickmanAnimator.js?v=nov-06-fan-update-1"></script>
     <script src="basicAttacks.js?v=strike-1"></script>
-    <script src="gameEngine.js?v=jade-1"></script>
+    <script src="gameEngine.js?v=input-1"></script>
     <script src="aiController.js?v=oct-27-kage-cpu-1"></script>
     <script>
         // 全局遊戲引擎實例
@@ -2158,6 +2158,7 @@
         }
         
         function pauseGame() {
+            game.clearBattleInput();
             if (game.gameState.paused) {
                 game.gameState.paused = false;
                 document.querySelector('[onclick="pauseGame()"]').innerHTML = '⏸️';
