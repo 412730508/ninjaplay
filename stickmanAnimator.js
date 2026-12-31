@@ -1660,6 +1660,10 @@
       VenomArt.body(ctx,x,y,facing,typeof form === 'object' ? form : null,Date.now(),scale);
       return;
     }
+    if (typeof FighterArt !== 'undefined' && FighterArt.has(schoolId)) {
+      FighterArt.draw(ctx,x,y,frame,schoolId,facing,scale,form,this);
+      return;
+    }
     if (schoolId === 'forgefire') {
       this.drawForgefireNinja(ctx, x, y, frame, facing, scale);
       return;
@@ -2027,6 +2031,21 @@
       }
       ctx.stroke();
     });
+    ctx.restore();
+    // A stone breastplate surrounding the summoner's jade seal.
+    ctx.save();
+    ctx.shadowBlur=0;
+    ctx.translate(0,-84);
+    for(const k of [-1,1]) {
+      ctx.save();ctx.scale(k,1);
+      ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(54,-34);ctx.lineTo(45,-4);
+      ctx.lineTo(19,16);ctx.lineTo(0,29);ctx.closePath();
+      ctx.fillStyle='#343a40';ctx.strokeStyle='#c59556';ctx.lineWidth=4;
+      ctx.fill();ctx.stroke();ctx.restore();
+    }
+    ctx.rotate(Math.PI/4);ctx.fillStyle='#146159';ctx.fillRect(-15,-15,30,30);
+    ctx.strokeStyle='#78ffc4';ctx.lineWidth=3;ctx.strokeRect(-15,-15,30,30);
+    ctx.fillStyle='#bbffe6';ctx.fillRect(-6,-6,12,12);
     ctx.restore();
 
     // Long arms reaching low to the ground

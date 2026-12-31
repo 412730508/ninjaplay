@@ -117,9 +117,13 @@ const Temple = (() => {
     for(const k of [-1,1]){
       const foot=k*(18+walk*13+rise*8),lift=-Math.max(0,k*walk)*10-(k>0?rise*20:0);
       line(c,dark,6,0,waist,foot+6,-22+lift,foot,lift-3,foot+7,lift-3);
+      line(c,'#fff0cc',10,k*4,waist,foot+6,-22+lift);
+      line(c,'#d79735',3,foot+2,-21+lift,foot+9,-23+lift);
       line(c,'#e6c69c',4,foot+3,lift-13,foot+1,lift-7);
     }
     c.translate(0,waist);
+    shape(c,'M-14 -4L11 -2L17 14L3 11L-2 5L-5 15L-17 11Z','#ffefc7',dark);
+    line(c,'#db9329',2,-14,9,-7,11,-4,6);
     if(low) {
       for(let j=0;j<2;j++){
         const t=(now/940+j*.5)%1;
@@ -131,21 +135,19 @@ const Temple = (() => {
     shape(c,'M-14 -31L-6 -36L12 -11L8 -2L-12 -17L-20 6Z',robe,dark);
     line(c,'#ffac49',2,-11,-30,6,-9);
     line(c,'#7c1021',6,-11,0,10,-1);
+    oval(c,3,-1,4,4,gold,dark,1.4);
     line(c,'#941d18',4,-6,0,-18,7,-27,6+walk*5+bob*3);
     oval(c,2,-48,14,14,'#edb475',dark,2.6);
     oval(c,-2,-55,6,2,'#ffdc97');
     line(c,dark,2,0,-49,5,-47,11,-49);
     line(c,dark,1.8,5,-45,6,-45,6,-44);
-    for(let j=0;j<9;j++) {
-      const u=j*PI/8;
-      oval(c,11*cos(u)+walk*3*sin(u),-34+(12+bob+walk*2)*sin(u),2.6,2.6,'#61311c','#2a1510',1);
-    }
     for(const k of [-1,1]) {
       const reach=k===1?punch:0;
       const fx=wave?(charge?-5+10*k:30+2*k):k===1?21+38*reach+8*rise:-9;
       const fy=wave?(charge?-7+9*k:-11+8*k):guard?-44:-25+k*3-49*rise*(k===1)-reach*7;
       const ex=wave&&!charge?12:k*16+reach*15,ey=-6-rise*29*(k===1);
       line(c,dark,5,k*8,-28,ex,ey,fx,fy);
+      line(c,k===1?'#ffebbf':robe,10,k*8,-28,(k*8+ex)*.5,(-28+ey)*.5);
       line(c,gold,8,fx+(ex-fx)*.19,fy+(ey-fy)*.19,fx+(ex-fx)*.4,fy+(ey-fy)*.4);
       if(low){
         c.save();c.translate(fx,fy);c.scale(1,1+.18*sin(now*.025+k));
@@ -153,6 +155,10 @@ const Temple = (() => {
         oval(c,0,-3,7,10,'#fffad6');c.restore();
       }
       oval(c,fx,fy,5.8,5.8,'#64301a',dark);
+    }
+    for(let j=0;j<9;j++) {
+      const u=j*PI/8;
+      oval(c,11*cos(u)+walk*3*sin(u),-34+(12+bob+walk*2)*sin(u),2.6,2.6,'#61311c','#2a1510',1);
     }
     if(charge) {
       const t=age/a.s.charge,r=4+13*t;

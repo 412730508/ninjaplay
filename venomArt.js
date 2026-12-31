@@ -68,9 +68,28 @@ const VenomArt = (() => {
       const footX=hipX+side*(10+12*walk)-6*t;
       const footY=-Math.max(0,side*walk)*10;
       limb(c,hipX,hipY,hipX+side*(9+8*t)+walk*4,-24+t*13,footX,footY,4+t*2,side<0?'#124234':jade);
+      if(!form){
+        c.save();c.translate(footX,footY);
+        shape(c,'M-5 -16L6 -19L4 1L-4 1Z',moss,ink);
+        shape(c,'M-4 -13L5 -16L5 -12L-3 -9Z',lime);
+        c.restore();
+      }
       limb(c,footX-2,footY,footX+1,footY,footX+6,footY,3,hue);
     }
     limb(c,hipX,hipY,(hipX+neckX)/2-4*t,(hipY+neckY)*.5-6*t,neckX,neckY,6+5*t,hue);
+    c.save();
+    c.translate(hipX,hipY);c.rotate(Math.atan2(neckX-hipX,hipY-neckY));
+    c.scale(1+t*.22,Math.hypot(neckY-hipY,neckX-hipX)/42);
+    shape(c,'M-9 -42L11 -40L15 -29L8 -10L13 8L-13 6L-8 -12L-15 -32Z',ink,ink);
+    for(let j=0;j<4;j++){
+      c.save();c.translate(0,-12-j*7);
+      shape(c,'M-11 -6L0 -3L11 -6L9 1L0 6L-9 0Z',j%2?moss:jade,ink);
+      shape(c,'M-8 -3L0 0L9 -3L1 3Z',j===3?lime:'#89db71');
+      c.restore();
+    }
+    shape(c,'M-12 -6L12 -7L10 -1L-10 1Z',lime,ink);
+    shape(c,'M-10 -38L-18 -52L-3 -43L0 -34L15 -46L9 -30L1 -24Z',jade,ink);
+    c.restore();
     if(t>0){
       for(let i=0;i<5;i++){
         c.save();c.translate(hipX+(neckX-hipX)*i/5,hipY+(neckY-hipY)*i/5-3-5*sin(i*.7));
@@ -81,7 +100,11 @@ const VenomArt = (() => {
       const wrist=neckX+(1-t)*(side*18+strike*21)+t*(side*13-10*walk*side);
       const wy=guard&&!form?-85:neckY+(1-t)*(41-29*strike)+t*(-neckY-5* Math.max(0,-side*walk)-3);
       limb(c,neckX-4,neckY+5,neckX+side*16-8*t,neckY+20-t*10,wrist,wy,4+2*t,side<0?moss:jade);
-      talons(c,wrist,wy,.48+.43*t,form?0:side*.3);
+      if(!form){
+        disk(c,neckX+side*8,neckY+8,6,moss,ink);
+        disk(c,wrist,wy,5,jade,ink);
+      }
+      talons(c,wrist,wy,.59+.43*t,form?0:side*.3);
     }
     c.translate(neckX,neckY);
     if(t<.5)head(c);
