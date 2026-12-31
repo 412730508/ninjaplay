@@ -55,6 +55,7 @@
     
     // 瘚晷憿銝駁?
     this.schoolColors = {
+      yomi:{primary:'#42142a',secondary:'#ab163c',accent:'#ffb15e'},
       werewolf:{primary:'#242546',secondary:'#596ca4',accent:'#82faff'},
       monk:{primary:'#702f1b',secondary:'#fff2cf',accent:'#ffbe37'},
       venomscale: {primary:'#09603e',secondary:'#23ab66',accent:'#acff52'},

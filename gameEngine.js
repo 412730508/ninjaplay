@@ -196,6 +196,7 @@
     this.updateEffects();
     
     // ?湔????
+    if (this.gameState.hell || this.players.player1?.soulCast || this.players.player2?.soulCast) Yomi.update(this,Date.now());
     if (this.players.player1?.id==='werewolf'||this.players.player2?.id==='werewolf') Wolf.update(this,Date.now());
     if (this.players.player1?.templeCast || this.players.player2?.templeCast) Temple.update(this,Date.now());
     this.updateProjectiles();
@@ -421,7 +422,8 @@
     }
     
     // 皜脫??嚗??
-    this.renderBackground();
+    if (this.gameState.hell) Yomi.realm(this,Date.now());
+    else this.renderBackground();
     this.renderStephenZones();
     for (const pool of this.gameState.acidPools || []) {
       VenomArt.pool(this.ctx, pool, Date.now(), particleSystem.maxParticles > 44);
@@ -429,6 +431,7 @@
     
     // 皜脫??拙振
     if (this.players.player1?.id==='werewolf'||this.players.player2?.id==='werewolf') Wolf.render(this,Date.now());
+    if(this.players.player1?.soulCast||this.players.player2?.soulCast)Yomi.render(this,Date.now());
     this.renderPlayers();
     if (this.players.player1?.templeCast || this.players.player2?.templeCast) Temple.render(this,Date.now());
     this.renderFanArgumentWaves();
@@ -1330,6 +1333,7 @@
       this.ctx.save();
       
       // ? ?????
+      if(this.gameState.hell)Yomi.fall(this.ctx,this.gameState.hell,player,Date.now());
       if (player.hitFlash && player.hitFlash > 0) {
         this.ctx.shadowColor = '#FF0000';
         this.ctx.shadowBlur = 20;
@@ -1500,7 +1504,7 @@
               player.id,
               player.facing,
               1,
-              (player.id === 'werewolf' || player.id === 'venomscale' || player.id === 'monk') ? player : player.stephenForm
+              (player.id === 'yomi' || player.id === 'werewolf' || player.id === 'venomscale' || player.id === 'monk') ? player : player.stephenForm
             );
           }
         }
@@ -9128,6 +9132,8 @@
       [SKILL_CODES.STEPHEN_GRILL]: 'stephenGrill',
       [SKILL_CODES.STEPHEN_SMOKE]: 'stephenBreath',
       [SKILL_CODES.STEPHEN_BREATH]: 'stephenBreath',
+      [SKILL_CODES.SOUL_HOOK]: 'attack',
+      [SKILL_CODES.HELL_GATE]: 'attack',
       [SKILL_CODES.WOLF_POUNCE]: 'attack',
       [SKILL_CODES.MOON_PACK]: 'attack',
       [SKILL_CODES.DRAGON_FIST]: 'attack',
@@ -9887,6 +9893,7 @@
 
   // ? 靽桀儔嚗溶?撩憭梁? selectCharacters ?寞?
   selectCharacters(char1Id, char2Id, tournamentTalents = null) {
+    delete this.gameState.hell;
     this.players.player1 = JSON.parse(JSON.stringify(characters[char1Id]));
     this.players.player2 = JSON.parse(JSON.stringify(characters[char2Id]));
     
@@ -10720,6 +10727,7 @@
       pressed.normal = true;
       pressed.ultimate = true;
     }
+    delete target.soulCast;
     delete target.templeCast; delete target.wolfLeap; delete target.wolfPack;
     target.yangCoffee = null;
     target.stephenChargeStart = 0;
@@ -11220,11 +11228,13 @@
 
   // ?? ?蔭?
   resetGame() {
+    delete this.gameState.hell;
     ['player1', 'player2'].forEach(side => {
       const player = this.players[side];
       if (player?.fanForm?.baseSnapshot) this.endFanXiangyuForm(side, 'reset');
       else if (player?.fanForm) delete player.fanForm;
       if (player) {
+        delete player.soulCast; delete player.soulUntil;
         delete player.wolfLeap; delete player.wolfPack; delete player.scentUntil; delete player.wolfHealAt; delete player.wolfHit;
         delete player.templeCast; delete player.punchAt; delete player._knockupAnim;
         this.clearGladiatorArenaBuff(player);
@@ -12054,7 +12064,10 @@
     }
     
     // ? 撗拍敹?餌????
+    const soulStrike=player.id==='yomi' && player.soulUntil>now;
+    if(soulStrike)damage+=player.passive.bonus;
     const damageResult = this.dealDamage(opponent, damage, playerId, { isBasicAttack: true, ambush });
+    if(soulStrike && damageResult.damage>0)delete player.soulUntil;
 
     if (player.id==='werewolf' && damageResult.damage>0) Wolf.feed(this,player,opponent,now);
     if (damageResult.hit && player.talentFallingPetals && !this.isAdjudicatorMobilityLocked(playerId, now)) {
@@ -12385,7 +12398,8 @@
 
     const selectedSkill = player.skills?.[skillType];
     if (!selectedSkill) return;
-    if (player.hunt || player.templeCast || player.wolfLeap) return;
+    if (player.hunt || player.templeCast || player.wolfLeap || player.soulCast) return;
+    if (this.gameState.hell && (selectedSkill.code===SKILL_CODES.HELL_GATE || now<this.gameState.hell.land)) return;
     if (selectedSkill.code===SKILL_CODES.WOLF_POUNCE && player.effects.rooted>now) return;
     if (player.predator) {
       VenomScale.revert(player,now);
@@ -12574,6 +12588,10 @@
     }
     
     switch (skill.code) {
+      case SKILL_CODES.SOUL_HOOK:
+      case SKILL_CODES.HELL_GATE:
+        Yomi.cast(player,skill,now);
+        return;
       case SKILL_CODES.WOLF_POUNCE:
       case SKILL_CODES.MOON_PACK:
         Wolf.cast(this,player,skill,now);
@@ -15210,6 +15228,7 @@
     if (mark?.until > now) damage = Math.round(damage * mark.skill.vulnerable);
     const before = target.hp;
     target.hp = Math.max(floor, before - damage);
+    if(this.gameState.hell && before>target.hp)Yomi.counter(this,target,before-target.hp);
     if (target.id === 'venomscale' && target.hp < before) target.coldSince = now;
     return damage;
   }
@@ -15514,6 +15533,7 @@
     const targetHpBeforeDamage = target.hp;
     target.hp = Math.max(0, target.hp - damage);
     result.damage = Math.max(0, targetHpBeforeDamage - target.hp);
+    if(this.gameState.hell && result.damage>0)Yomi.counter(this,target,result.damage);
     if (result.damage > 0 && target.id === 'venomscale') target.coldSince = now;
     
     // ? ???蝟餌絞

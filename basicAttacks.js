@@ -2,6 +2,7 @@
 // Only static outlines are cached. All motion comes from the existing combat clock.
 const BasicAttacks = (() => {
   const colors = {
+    yomi:['#600e38','#ff7041'],
     werewolf:['#46336d','#8dfcff'],
     monk:['#933915','#ffcd47'],
     venomscale:['#073c2d','#a1ff35'],
@@ -119,6 +120,12 @@ const BasicAttacks = (() => {
       c.restore();
     }
     switch(id) {
+      case 'yomi':
+        c.rotate(-.94+1.7*t);
+        paint(c,'M-6 -24Q87 -54 78 32Q63 -15 -6 -24Z',hue,ink,2);
+        paint(c,'M23 -25Q70 -26 75 20Q62 -14 23 -25Z',white);
+        for(let j=0;j<4;j++)star(c,18+j*13,-14+j*j,4*beat,hue,t+j);
+        break;
       case 'werewolf':
         c.rotate(.56-t*1.14);
         for(let i=0;i<3;i++){

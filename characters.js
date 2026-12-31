@@ -1,5 +1,6 @@
 // 技能代碼系統 - 每個技能都有唯一標識符
 const SKILL_CODES = {
+  SOUL_HOOK:'YOM_001', HELL_GATE:'YOM_002',
   WOLF_POUNCE:'WLF_001', MOON_PACK:'WLF_002',
   DRAGON_FIST: 'MNK_001', VACUUM_WAVE: 'MNK_002',
   ACID_SPIT: 'VSC_001',
@@ -1026,6 +1027,21 @@ const characters = {
         moveSpeed: 364, scale: 1.4, range: 300, travel: 210, damage: 8, pin: 1000,
         bites: 3, biteDamage: 3, biteInterval: 250,
         description: '化為巨蜥 6 秒，前 1.5 秒霸體。再按一次發動掠食突襲，向前撲擊 300px，撞擊 8 點，壓制 1 秒並撕咬 3 次，每次 3 點。撲空也消耗機會。' }
+    }
+  },
+
+  yomi: {
+    id:'yomi',name:'冥忍者',organization:'冥獄門',maxHp:100,hp:100,
+    moveSpeed:260,attackDamage:6,attackSpeed:750,isRanged:false,position:{x:100,y:300},facing:1,
+    passive:{name:'追魂',duration:3000,bonus:3,
+      description:'勾魂鎖命中後，3 秒內下一次普攻命中追加 3 點傷害。揮空不消耗。'},
+    skills:{
+      normal:{code:SKILL_CODES.SOUL_HOOK,name:'勾魂鎖',type:'牽引',cooldown:8500,
+        range:320,travel:320,pull:260,damage:9,
+        description:'向前擲出 320px 鎖鐮，命中造成 9 點傷害，將敵人拖至身前並點燃追魂鬼火。霸體可抵抗牽引。'},
+      ultimate:{code:SKILL_CODES.HELL_GATE,name:'無間墜獄',type:'領域／持續傷害',cooldown:21000,
+        range:170,windup:600,fall:600,duration:5000,damage:10,interval:1250,burn:3,escape:12,
+        description:'結印 0.6 秒後，將身邊 170px 內的敵人拖入地獄，造成 10 點傷害。落地後可自由交戰，5 秒內每 1.25 秒受獄火 3 點。冥忍者累計受到 12 點傷害即提前破界。霸體可抵抗墜獄。'}
     }
   },
 
