@@ -1,5 +1,8 @@
 // Cached vector silhouettes and highlights, in local coordinates facing right.
 const CAST_ART = {
+  GEI: ['#a01959','#ff9cbe',
+    ['rush','M0 6C-17 -12 2 -17 8 -9C13 -19 31 -10 8 9Z','M-4 -6Q0 -12 4 -7'],
+    ['cut','M-7 8L6 -24Q39 -17 52 11L3 17Z','M4 13L18 -19M5 13L36 -7']],
   CHS: ['#672297','#ff68bd',
     ['rush','M-16 -11L24 -24L48 6L8 17Z','M-3 -8L20 -15L34 3L9 9Z'],
     ['pulse','M-57 -6L-6 -38L16 -22L54 -30L28 24L-24 31L-18 7Z','M-19 -9L0 -21L17 -3L4 17Z']],

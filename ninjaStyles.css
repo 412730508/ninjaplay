@@ -3863,10 +3863,10 @@ body:has(#tournamentScreen:not(.hidden)) .ninja-title::after { display: none; }
   #tournamentScreen .tournament-footer { display: none; }
 }
 
-/* Keep all 26 portraits accessible with either keyboard or mouse. */
+/* Keep all 31 portraits accessible with either keyboard or mouse. */
 @media (min-width: 1081px) and (min-height: 600px) {
   #characterSelect .roster-grid {
-    grid-template-columns: repeat(6,minmax(0,1fr)) !important;
+    grid-template-columns: repeat(7,minmax(0,1fr)) !important;
     grid-template-rows: repeat(5,minmax(0,1fr)) !important;
     gap: clamp(3px, .7vh, 9px) !important;
   }

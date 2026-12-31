@@ -196,6 +196,7 @@
     this.updateEffects();
     
     // ?湔????
+    if (this.players.player1?.charm || this.players.player2?.charm || this.players.player1?.farewell || this.players.player2?.farewell) Geisha.update(this,Date.now());
     if (this.players.player1?.trinity || this.players.player2?.trinity) Chaos.update(this,Date.now());
     if (this.gameState.frost) Frost.update(this,Date.now());
     if (this.gameState.hell || this.players.player1?.soulCast || this.players.player2?.soulCast) Yomi.update(this,Date.now());
@@ -437,6 +438,7 @@
     if(this.gameState.frost)Frost.render(this,Date.now(),false);
     if (this.players.player1?.trinity || this.players.player2?.trinity) Chaos.render(this,Date.now());
     this.renderPlayers();
+    if (this.players.player1?.charm || this.players.player2?.charm || this.players.player1?.farewell || this.players.player2?.farewell) Geisha.render(this,Date.now());
     if(this.gameState.frost)Frost.render(this,Date.now(),true);
     if (this.players.player1?.templeCast || this.players.player2?.templeCast) Temple.render(this,Date.now());
     this.renderFanArgumentWaves();
@@ -1403,7 +1405,9 @@
           animationFrames = stickmanAnimator.animations[animation.current] || stickmanAnimator.animations.idle;
         }
         
-        const currentFrame = animationFrames[Math.floor(animation.frame) % animationFrames.length];
+        const currentFrame = player.charm?.moving
+          ? stickmanAnimator.animations.walk[Math.floor(Date.now()/85)%stickmanAnimator.animations.walk.length]
+          : animationFrames[Math.floor(animation.frame) % animationFrames.length];
         
         const isBeastGolem = player.id === 'beastmaster' && player.isGolem;
         const isBeastTransforming = player.id === 'beastmaster' && player.golemTransforming;
@@ -1509,7 +1513,7 @@
               player.id,
               player.facing,
               1,
-              (player.id === 'chaos' || player.id === 'yomi' || player.id === 'werewolf' || player.id === 'venomscale' || player.id === 'monk') ? player : player.stephenForm
+              (player.id === 'geisha' || player.id === 'chaos' || player.id === 'yomi' || player.id === 'werewolf' || player.id === 'venomscale' || player.id === 'monk') ? player : player.stephenForm
             );
           }
         }
@@ -2494,9 +2498,10 @@
     }
     
     if (player.effects.stunned > now) {
+      const charmed=player.charm?.end>now;
       const frozen=this.gameState.frost?.some(a=>a.kind==='ice' && a.end>now && this.players[a.side]!==player);
-      this.ctx.fillStyle = frozen?'#90fbff':'#FFC107';
-      this.ctx.fillText(frozen?'冰凍':'暈眩', x, effectY);
+      this.ctx.fillStyle = charmed?'#ff8cb8':frozen?'#90fbff':'#FFC107';
+      this.ctx.fillText(charmed?'魅惑':frozen?'冰凍':'暈眩', x, effectY);
       effectY -= 15;
     }
     
@@ -2793,6 +2798,7 @@
 
   renderProjectiles() {
     this.gameState.projectiles.forEach(projectile => {
+      if (projectile.type==='charmKiss') return Geisha.kiss(this.ctx,projectile,Date.now());
       if (projectile.type === 'chaosCard') return Chaos.projectile(this.ctx,projectile,Date.now());
       if (projectile.type === 'acidSpit') return VenomArt.spit(this.ctx,projectile,Date.now());
       if (projectile.type === 'stephenSteak') {
@@ -9140,6 +9146,8 @@
       [SKILL_CODES.STEPHEN_GRILL]: 'stephenGrill',
       [SKILL_CODES.STEPHEN_SMOKE]: 'stephenBreath',
       [SKILL_CODES.STEPHEN_BREATH]: 'stephenBreath',
+      [SKILL_CODES.CHARM_KISS]: 'attack',
+      [SKILL_CODES.FAREWELL_FAN]: 'attack',
       [SKILL_CODES.CHAOS_RETURN]: 'attack',
       [SKILL_CODES.CHAOS_TRINITY]: 'attack',
       [SKILL_CODES.FROST_SEAL]: 'attack',
@@ -9907,6 +9915,7 @@
   selectCharacters(char1Id, char2Id, tournamentTalents = null) {
     delete this.gameState.frost;
     delete this.gameState.hell;
+    this.gameState.projectiles=this.gameState.projectiles.filter(q=>q.type!=='charmKiss');
     this.players.player1 = JSON.parse(JSON.stringify(characters[char1Id]));
     this.players.player2 = JSON.parse(JSON.stringify(characters[char2Id]));
     if(char1Id==='chaos'||char2Id==='chaos'||this.gameState.projectiles.some(q=>q.type==='chaosCard'))Chaos.reset(this);
@@ -10732,17 +10741,10 @@
     );
   }
 
-  interruptYangHongTarget(target, targetSide) {
-    if (!target) return;
-
-    // A held button must not restart the old channel after the target is spat out.
-    const pressed = this.skillPressed?.[targetSide];
-    if (pressed) {
-      pressed.normal = true;
-      pressed.ultimate = true;
-    }
+  // Stop active channels and pending charge releases for charm and capture.
+  interruptChannels(target,targetSide) {
     delete target.soulCast;
-    delete target.templeCast; delete target.wolfLeap; delete target.wolfPack;
+    delete target.templeCast; delete target.wolfLeap; delete target.farewell;
     target.yangCoffee = null;
     target.stephenChargeStart = 0;
     target.stephenChargeDuration = 0;
@@ -10755,15 +10757,6 @@
       target.thunderPunchInterval = null;
     }
 
-    const gladiatorArena = this.gameState.gladiatorArena;
-    if (gladiatorArena && (gladiatorArena.ownerId === targetSide || gladiatorArena.targetId === targetSide)) {
-      this.clearGladiatorArenaBuff(this.players[gladiatorArena.ownerId]);
-      this.gameState.gladiatorArena = null;
-      this.addVisualEffect(gladiatorArena.x, gladiatorArena.y - 20, 'gladiator_chain_break', '⛓️');
-      this.addCombatLog('楊紘吞入對手，角鬥場鍊縛被打斷！', targetSide, 'status');
-    }
-
-    // Cancel channel/wind-up attacks before their delayed callbacks can resolve.
     if (target.flameGodBladeTimer) {
       clearTimeout(target.flameGodBladeTimer);
       target.flameGodBladeTimer = null;
@@ -10795,6 +10788,28 @@
 
     // Blood-devour tethers are owned by the caster, so clear either side of
     // the relationship when the caster or tethered target is swallowed.
+  }
+
+  interruptYangHongTarget(target, targetSide) {
+    if (!target) return;
+
+    // A held button must not restart the old channel after the target is spat out.
+    const pressed = this.skillPressed?.[targetSide];
+    if (pressed) {
+      pressed.normal = true;
+      pressed.ultimate = true;
+    }
+    this.interruptChannels(target,targetSide);
+    delete target.wolfPack;
+    const gladiatorArena = this.gameState.gladiatorArena;
+    if (gladiatorArena && (gladiatorArena.ownerId === targetSide || gladiatorArena.targetId === targetSide)) {
+      this.clearGladiatorArenaBuff(this.players[gladiatorArena.ownerId]);
+      this.gameState.gladiatorArena = null;
+      this.addVisualEffect(gladiatorArena.x, gladiatorArena.y - 20, 'gladiator_chain_break', '⛓️');
+      this.addCombatLog('楊紘吞入對手，角鬥場鍊縛被打斷！', targetSide, 'status');
+    }
+
+
     for (const player of [this.players.player1, this.players.player2]) {
       const curse = player?.effects?.bloodCurseTether;
       if (curse && (player === target || curse.target === target)) player.effects.bloodCurseTether = null;
@@ -11242,6 +11257,7 @@
 
   // ?? ?蔭?
   resetGame() {
+    this.gameState.projectiles=this.gameState.projectiles.filter(q=>q.type!=='charmKiss');
     if(this.players.player1?.id==='chaos'||this.players.player2?.id==='chaos'||this.gameState.projectiles.some(q=>q.type==='chaosCard'))Chaos.reset(this);
     delete this.gameState.frost;
     delete this.gameState.hell;
@@ -11250,6 +11266,7 @@
       if (player?.fanForm?.baseSnapshot) this.endFanXiangyuForm(side, 'reset');
       else if (player?.fanForm) delete player.fanForm;
       if (player) {
+        delete player.charmHeld;delete player.charm; delete player.farewell; delete player.kissAt; delete player.fanAt;
         delete player.soulCast; delete player.soulUntil;
         delete player.wolfLeap; delete player.wolfPack; delete player.scentUntil; delete player.wolfHealAt; delete player.wolfHit;
         delete player.templeCast; delete player.punchAt; delete player._knockupAnim;
@@ -11448,6 +11465,13 @@
       }
       
       if (this.keys.hasOwnProperty(key)) {
+        const actor=player2Keys.includes(key)?'player2':'player1';
+        if((this.players[actor]?.charm?.end>Date.now() || (e.repeat && this.players[actor]?.charmHeld?.[key])) && !['a','d','arrowleft','arrowright'].includes(key)){
+          const held=this.players[actor].charmHeld ||= {};
+          held[key]=true;
+          e.preventDefault();return;
+        }
+        delete this.players[actor]?.charmHeld?.[key];
         const side = key === 'w' ? 'player1' : key === 'arrowup' ? 'player2' : null;
         if (side) {
           e.preventDefault();
@@ -11588,7 +11612,7 @@
 
   movePlayer(playerId, direction) {
     const player = this.players[playerId];
-    if (player?.hunt || player?.pinnedUntil > Date.now()) return;
+    if (player?.charm?.end>Date.now() || player?.hunt || player?.pinnedUntil > Date.now()) return;
     if (player?.predator) VenomScale.revert(player,Date.now());
     if (!player || player.yangSwallowedBy || player.effects.stunned > Date.now() || player.effects.casting > Date.now() || player.effects.rooted > Date.now() || player.stephenChargeStart || player.stephenEatingUntil > Date.now() || this.isPlayerDefending(playerId)) return;
     if (player.fanForm && ['ascending', 'descending', 'landing', 'finishing'].includes(player.fanForm.phase)) return;
@@ -11735,6 +11759,8 @@
     }
     if (now - this.cooldowns[playerId].attack < this.attackInterval(playerId, now)) return false;
     
+    const fanBonus=player.id==='geisha' && now-this.cooldowns[playerId].attack>=player.passive.wait;
+    if(player.id==='geisha')player.fanAt=now;
     this.cooldowns[playerId].attack = now;
     const ambush = player.id === 'venomscale' && VenomScale.claw(player,now);
     if (player.id === 'monk') player.punchAt=now;
@@ -11916,7 +11942,7 @@
       return;
     }
     // ?? Check melee attack vs enemy minions (independent of opponent distance)
-    this.checkMeleeHitMinions(player, playerId, basicDamage);
+    if(player.id!=='geisha')this.checkMeleeHitMinions(player, playerId, basicDamage);
     
     // ???潮銋?嚗遛?餃??暸?餅?嚗?00px撠?嚗???鳴?
     if (player.id === 'azure_disciple') {
@@ -11985,7 +12011,19 @@
       swing.reach = meleeRange;
     }
     const targetBonusRadius = Math.max(0, this.getCollisionRadius(opponent, 40) - 40);
-    if (distance > meleeRange + targetBonusRadius) return;
+    if (distance > meleeRange + targetBonusRadius) {
+      if(player.id==='geisha'){
+        const fanDamage=basicDamage+(fanBonus?player.passive.bonus:0);
+        if(!this.damageEnemyPuppetInArea(playerId,player.position.x,player.position.y,meleeRange,fanDamage)){
+          const minion=this.gameState.minions?.find(m=>m.ownerSide!==playerId&&m.hp>0&&Math.abs(m.x-player.position.x)<=meleeRange);
+          if(minion){
+            minion.hp=Math.max(0,minion.hp-fanDamage);
+            this.addDamageNumber(minion.x,minion.y-50,fanDamage,'normal');
+          }
+        }
+      }
+      return;
+    }
     
     // ?爸 撌函??嚗?喳?????0.3蝘?蝯??瑕拿
     if (player.id === 'beastmaster' && player.isGolem) {
@@ -12041,7 +12079,7 @@
       return;
     }
     
-    let damage = basicDamage;
+    let damage = basicDamage+(fanBonus?player.passive.bonus:0);
 
     if (player.id === 'gladiator' && player.gladiatorArenaBuffUntil > now) {
       damage += player.gladiatorArenaAttackBonus || 0;
@@ -12419,7 +12457,7 @@
 
     const selectedSkill = player.skills?.[skillType];
     if (!selectedSkill) return;
-    if (player.hunt || player.templeCast || player.wolfLeap || player.soulCast) return;
+    if (player.hunt || player.templeCast || player.wolfLeap || player.soulCast || player.farewell) return;
     if (this.gameState.hell && (selectedSkill.code===SKILL_CODES.HELL_GATE || now<this.gameState.hell.land)) return;
     if (selectedSkill.code===SKILL_CODES.WOLF_POUNCE && player.effects.rooted>now) return;
     if (player.predator) {
@@ -12609,6 +12647,10 @@
     }
     
     switch (skill.code) {
+      case SKILL_CODES.CHARM_KISS:
+      case SKILL_CODES.FAREWELL_FAN:
+        Geisha.cast(this,playerId,skill,now);
+        return;
       case SKILL_CODES.CHAOS_RETURN:
       case SKILL_CODES.CHAOS_TRINITY:
         Chaos.cast(this,playerId,skill,now);
@@ -14779,6 +14821,7 @@
     const now = Date.now();
     
     this.gameState.projectiles = this.gameState.projectiles.filter(projectile => {
+      if (projectile.type==='charmKiss') return Geisha.fly(this,projectile,now);
       if (projectile.type==='chaosCard') return Chaos.fly(this,projectile,now);
       if ((this.players.player1?.templeCast || this.players.player2?.templeCast) && Temple.block(this,projectile,now)) return false;
       if (projectile.type === 'acidSpit') return VenomScale.fly(this, projectile, now);

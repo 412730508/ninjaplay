@@ -2,6 +2,7 @@
 // Paths contain only fixed silhouettes. Poses and cloth movement use transforms.
 const FighterArt = (() => {
   const palettes={
+    geisha:['#471332','#b32654','#ffbe72','#ffefdb'],
     chaos:['#28163e','#9e2877','#6fffdb','#fff0c9'],
     frost:['#222752','#526bce','#92ffff','#efffff'],
     yomi:['#290e2d','#961937','#ff9044','#ffe4b6'],
@@ -46,7 +47,7 @@ const FighterArt = (() => {
     const [dark,mid,light,hair]=palettes[id],now=Date.now();
     const sway=Math.sin(now*.004+x*.008),flutter=Math.sin(now*.007);
     const heavy=['gladiator','doton','forgefire','beastmaster','werewolf'].includes(id);
-    const robe=['chaos','frost','yomi','adjudicator','shamisen','rei','puppeteer','suijin','warlock'].includes(id);
+    const robe=['geisha','chaos','frost','yomi','adjudicator','shamisen','rei','puppeteer','suijin','warlock'].includes(id);
     const civilian=['stephen','yanghong','fanxiangyu'].includes(id);
     const fist=['taijutsu','raijin','azure_disciple','beastmaster','werewolf'].includes(id);
     const idle=animator.animations.idle.includes(f);
@@ -72,6 +73,13 @@ const FighterArt = (() => {
         P('M4 -3Q-43 8 -58 -25L-57 -16L-70 -28Q-67 -5 -52 3L-60 2Q-38 25 -4 10Z',mid);
         P('M-47 -10L-58 -25L-57 -16L-70 -28Q-67 -5 -52 3L-60 2L-42 12L-46 4L-34 6Z',hair);
         end();
+      }
+      if(id==='geisha'){
+        tilt(-8,15,.1*sway);
+        P('M-4 -8L-21 -17L-22 -2L-15 3L-23 14L-9 17L-4 9L1 18L6 2Z',mid);
+        P('M-2 3L-18 43L-8 39L-2 48L4 5Z',dark);
+        L('M-12 34L-4 15L-4 35',light,1.6);
+        Geisha.flower(c,-12,-3,7);end();
       }
       if(id==='chaos'){
         tilt(-9,-3,sway*.18);
@@ -210,6 +218,12 @@ const FighterArt = (() => {
         if(fist)L('M-9 -16L0 -12L9 -16',silver,2);
       }
       switch(id){
+        case 'geisha':
+          P('M-11 -20L11 -18L17 21L4 30L-3 23L-14 29L-18 16Z',dark);
+          P('M-11 -20L9 -17L14 16L4 26L-3 19L4 3Z',mid);
+          L('M-15 24L0 14L8 5M6 26L15 17',hair,2);
+          Geisha.flower(c,-9,11,5);Geisha.flower(c,6,13,4,.4);
+          P('M-12 -22L12 -21L12 -11L-12 -10Z',light);break;
         case 'chaos':
           P('M-13 -40L-6 -41L0 -32L7 -44L14 -40L2 -17L-11 -25Z',ink);
           P('M-13 -42L-11 -35L-2 -27L-5 -39Z','#ff4e85');
@@ -307,6 +321,19 @@ const FighterArt = (() => {
         P('M7 -2L16 -7L12 1Z',light,null);
         L('M-7 5L1 10',ink,2);L('M2 10L12 5',hair,2);
         gem(-11,4,3,'#ff4e85');end();return;
+      }
+      if(id==='geisha'){
+        D(-7,-16,10,ink);D(-13,-10,9,ink);
+        L('M-24 -20L3 -19M-18 -26L-3 -12',light,2);
+        D(-24,-20,2.6,mid);D(-18,-26,2.6,mid);
+        D(0,0,16,hair);
+        P('M-13 11Q-24 -2 -13 -15Q1 -25 15 -13L20 -5L9 -7L4 -11Q0 -3 -10 -2L-9 9Z',ink);
+        L('M0 -2L4 0L6 -1M10 -1L14 -3',ink,1.8);
+        L('M-3 3L1 4M12 2L14 1','#ff9d9a',2);
+        L('M5 8L8 9L11 7',mid,2.1);
+        L('M-14 -4V9',light);
+        Geisha.flower(c,-14,-10,7);Geisha.flower(c,-20,-4,4,.4);
+        D(-14,10,2,mid);end();return;
       }
       const photo=id==='stephen'?animator.stephenHeadImage:id==='yanghong'?animator.yangHongHeadImage:id==='fanxiangyu'?animator.fanHeadImage:null;
       if(photo?.naturalWidth){
@@ -453,6 +480,8 @@ const FighterArt = (() => {
           gem(0,-11,5);break;
         case 'chaos':
           Chaos.held(c,form,now);break;
+        case 'geisha':
+          Geisha.fan(c,form,now);break;
         case 'rei':case 'warlock':
           c.translate(7,-14+3*sway);
           D(0,0,10,mid);D(-1,-1,7,light,null);D(-3,-3,3,silver,null);
@@ -486,8 +515,9 @@ const FighterArt = (() => {
     }
     function arm(k,pose={}){
       const u=pose.upperRotation||0,v=pose.lowerRotation||0;
-      const upper=leap?-2.31+k*.29:idle?(k===1?-.41:.6):-.76*u*rad-.27*k;
-      const fore=leap?-.26:idle?(k===1?(fist?-1.87:-1.05):-.41):-.83*v*rad-.65*k;
+      const tease=id==='geisha'&&k===1&&(idle||now-form?.kissAt<380);
+      const upper=tease?-.54:leap?-2.31+k*.29:idle?(k===1?-.41:.6):-.76*u*rad-.27*k;
+      const fore=tease?-1.99:leap?-.26:idle?(k===1?(fist?-1.87:-1.05):-.41):-.83*v*rad-.65*k;
       tilt(k*12,-36,upper);
       P('M-5 -3L4 -5L7 11L4 21H-4L-7 9Z',civilian?hair:dark);
       if(id==='doton'){
@@ -500,6 +530,11 @@ const FighterArt = (() => {
       }else{
         P('M-7 10L-7 -2Q-1 -9 6 -3L8 11Z',mid);
         L('M-6 7L6 8',light,2);
+      }
+      if(id==='geisha'){
+        P('M-7 3L6 3L12 29L-7 38L-13 29Z',mid);
+        L('M-10 28L-6 33L10 26',light,2);
+        Geisha.flower(c,-4,23,5);
       }
       tilt(0,19,fore);
       L('M0 -1V19',ink,9);L('M0 0V18',dark,6);

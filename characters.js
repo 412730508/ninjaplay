@@ -1,5 +1,6 @@
 // 技能代碼系統 - 每個技能都有唯一標識符
 const SKILL_CODES = {
+  CHARM_KISS:'GEI_001', FAREWELL_FAN:'GEI_002',
   CHAOS_RETURN:'CHS_001', CHAOS_TRINITY:'CHS_002',
   FROST_SEAL:'ICE_001', GLACIAL_CLOCK:'ICE_002',
   SOUL_HOOK:'YOM_001', HELL_GATE:'YOM_002',
@@ -1029,6 +1030,21 @@ const characters = {
         moveSpeed: 364, scale: 1.4, range: 300, travel: 210, damage: 8, pin: 1000,
         bites: 3, biteDamage: 3, biteInterval: 250,
         description: '化為巨蜥 6 秒，前 1.5 秒霸體。再按一次發動掠食突襲，向前撲擊 300px，撞擊 8 點，壓制 1 秒並撕咬 3 次，每次 3 點。撲空也消耗機會。' }
+    }
+  },
+
+  geisha: {
+    id:'geisha',name:'藝妓',organization:'花街流',maxHp:92,hp:92,
+    moveSpeed:275,attackDamage:6,attackSpeed:750,isRanged:false,position:{x:100,y:300},facing:1,
+    passive:{name:'若即若離',wait:2000,bonus:3,
+      description:'開場或 2 秒未普攻後，下一次扇擊傷害由 6 提高至 9。揮空也重新計時。'},
+    skills:{
+      normal:{code:SKILL_CODES.CHARM_KISS,name:'秋波暗送',type:'單體／魅惑',cooldown:10000,
+        range:340,speed:490,damage:4,duration:2200,walk:135,stop:58,
+        description:'向前送出一枚飛吻，命中造成 4 點傷害並魅惑 2.2 秒。對方會慢慢靠近，距離 58px 時停下，不能攻擊、施招或防禦。霸體可抵抗魅惑。'},
+      ultimate:{code:SKILL_CODES.FAREWELL_FAN,name:'吻別',type:'單體／收招',cooldown:18000,
+        range:95,damage:16,bonus:6,retreat:120,travel:260,
+        description:'以折扇輕挑前方 95px 內的對手，造成 16 點傷害。若對方正被自己魅惑，追加 6 點並解除魅惑。命中後向後滑退 120px。'}
     }
   },
 

@@ -316,6 +316,7 @@ try {
   vm.runInContext(readFileSync(resolve(root, 'signatureSkills.js'), 'utf8'), engineContext);
   vm.runInContext(readFileSync(resolve(root, 'characters.js'), 'utf8'), engineContext);
   vm.runInContext(readFileSync(resolve(root, 'venomScale.js'), 'utf8'), engineContext);
+  vm.runInContext(readFileSync(resolve(root, 'geisha.js'), 'utf8'), engineContext);
   vm.runInContext(readFileSync(resolve(root, 'chaos.js'), 'utf8'), engineContext);
   vm.runInContext(readFileSync(resolve(root, 'frost.js'), 'utf8'), engineContext);
   vm.runInContext(readFileSync(resolve(root, 'yomi.js'), 'utf8'), engineContext);
