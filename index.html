@@ -64,7 +64,7 @@
     </script>
     
     <link rel="preload" as="image" href="assets/emerald-prairie.webp">
-    <link rel="stylesheet" href="ninjaStyles.css?v=scale-1">
+    <link rel="stylesheet" href="ninjaStyles.css?v=temple-1">
     
     <!-- 🔍 Canonical URL -->
     <link rel="canonical" href="https://412730508.github.io/ninjaplay/">
@@ -366,17 +366,18 @@
 
     <script src="venomScale.js?v=scale-1"></script>
     <script src="venomArt.js?v=scale-1"></script>
-    <script src="characters.js?v=scale-1"></script>
+    <script src="monk.js?v=temple-1"></script>
+    <script src="characters.js?v=temple-1"></script>
     <script src="balance.js?v=nov-20-skill-tuning-1"></script>
-    <script src="talents.js?v=scale-1"></script>
-    <script src="particleSystem.js?v=scale-1"></script>
+    <script src="talents.js?v=temple-1"></script>
+    <script src="particleSystem.js?v=temple-1"></script>
     <script src="rangerEffects.js?v=grove-1"></script>
     <script src="signatureSkills.js?v=jade-1"></script>
     <script src="sustainedEffects.js?v=scale-1"></script>
     <script src="mapSystem.js?v=grove-1"></script>
-    <script src="stickmanAnimator.js?v=scale-1"></script>
-    <script src="basicAttacks.js?v=scale-1"></script>
-    <script src="gameEngine.js?v=scale-1"></script>
+    <script src="stickmanAnimator.js?v=temple-1"></script>
+    <script src="basicAttacks.js?v=temple-1"></script>
+    <script src="gameEngine.js?v=temple-1"></script>
     <script src="aiController.js?v=scale-1"></script>
     <script>
         // 全局遊戲引擎實例
@@ -983,6 +984,7 @@
             ranger: 'nature',
             warlock: 'blood',
             ronin: 'blade',
+            monk: 'temple',
             venomscale: 'beast',
             beastmaster: 'beast',
             scorpion: 'venom',
@@ -1009,6 +1011,7 @@
             ranger: { normal: '🔮', ultimate: '👻' },
             warlock: { normal: '🩸', ultimate: '💀' },
             ronin: { normal: '⚔️', ultimate: '🌀' },
+            monk: { normal:'🥊', ultimate:'☀️' },
             venomscale: { normal: '🧪', ultimate: '🦎' },
             beastmaster: { normal: '🐙', ultimate: '🪨' },
             scorpion: { normal: '🦂', ultimate: '⛓️' },
@@ -1035,6 +1038,7 @@
             ranger: '🏹',
             warlock: '🩸',
             ronin: '⚔️',
+            monk: '📿',
             venomscale: '🦎',
             beastmaster: '🐙',
             scorpion: '🦂',
@@ -1065,6 +1069,7 @@
             warlock: 'assets/portraits/blood_pact.png',
             ronin: 'assets/portraits/ronin.png',
             fanxiangyu: 'assets/portraits/fanxiangyu.png',
+            monk: 'assets/portraits/monk.svg',
             venomscale: 'assets/portraits/venomscale.svg',
             beastmaster: 'assets/portraits/beastmaster.png',
             scorpion: 'assets/portraits/scorpion.png',
@@ -1092,6 +1097,7 @@
             ranger: { primary: '遠距消耗', secondary: '風箏游擊' },
             warlock: { primary: '遠距消耗', secondary: '吸血續戰' },
             ronin: { primary: '決鬥反制', secondary: '居合刺殺' },
+            monk: { primary:'均衡反擊', secondary:'遠近兼備' },
             venomscale: { primary: '隱形伏擊', secondary: '腐蝕壓制' },
             beastmaster: { primary: '變身壓制', secondary: '抓取控場' },
             scorpion: { primary: '召喚設局', secondary: '持續控場' },
@@ -2286,6 +2292,8 @@
             grid.innerHTML = '';
             
             const skillDescriptions = {
+                [SKILL_CODES.DRAGON_FIST]: {description:characters.monk.skills.normal.description,effects:['前方 150px','12 點','擊飛 1.75 秒']},
+                [SKILL_CODES.VACUUM_WAVE]: {description:characters.monk.skills.ultimate.description,effects:['射程 500px','持續 3.33 秒','最多 50 點','抵消飛行道具']},
                 [SKILL_CODES.ACID_SPIT]: { description: characters.venomscale.skills.normal.description,
                     effects: ['射程 250px','直擊 6 點','腐蝕 1 × 5','易傷 20%','酸池半徑 60px'] },
                 [SKILL_CODES.ANCIENT_PREDATOR]: { description: characters.venomscale.skills.ultimate.description,

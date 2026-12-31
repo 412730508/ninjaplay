@@ -196,6 +196,7 @@
     this.updateEffects();
     
     // ?湔????
+    if (this.players.player1?.templeCast || this.players.player2?.templeCast) Temple.update(this,Date.now());
     this.updateProjectiles();
     
     // 嚙??湔?琿
@@ -427,6 +428,7 @@
     
     // 皜脫??拙振
     this.renderPlayers();
+    if (this.players.player1?.templeCast || this.players.player2?.templeCast) Temple.render(this,Date.now());
     this.renderFanArgumentWaves();
     this.renderFanXiangyuTransitions();
     this.renderFanXiangyuHud();
@@ -1496,7 +1498,7 @@
               player.id,
               player.facing,
               1,
-              player.id === 'venomscale' ? player : player.stephenForm
+              (player.id === 'venomscale' || player.id === 'monk') ? player : player.stephenForm
             );
           }
         }
@@ -9124,6 +9126,8 @@
       [SKILL_CODES.STEPHEN_GRILL]: 'stephenGrill',
       [SKILL_CODES.STEPHEN_SMOKE]: 'stephenBreath',
       [SKILL_CODES.STEPHEN_BREATH]: 'stephenBreath',
+      [SKILL_CODES.DRAGON_FIST]: 'attack',
+      [SKILL_CODES.VACUUM_WAVE]: 'attack',
       [SKILL_CODES.ACID_SPIT]: 'attack',
       [SKILL_CODES.ANCIENT_PREDATOR]: 'idle',
       [SKILL_CODES.YANGHONG_COFFEE]: 'coffeePour',
@@ -9839,6 +9843,10 @@
     if (has('lingering_rhythm')) player.passive.fourthHitSlowDuration = 1200;
     if (has('burning_up')) player.moveSpeed = 280;
     if (has('third_slash')) player.passive.thirdStrikeRangeBonus = 120;
+    if (has('monk_reach')) normal.range=175;
+    if (has('monk_force')) normal.damage=14;
+    if (has('monk_focus')) ultimate.charge=350;
+    if (has('monk_flow')) ultimate.cooldown=20000;
     if (has('acid_reach')) normal.range = 280;
     if (has('acid_basin')) normal.radius = 75;
     if (has('scale_armor')) ultimate.armor = 1750;
@@ -10704,6 +10712,7 @@
       pressed.normal = true;
       pressed.ultimate = true;
     }
+    delete target.templeCast;
     target.yangCoffee = null;
     target.stephenChargeStart = 0;
     target.stephenChargeDuration = 0;
@@ -11208,6 +11217,7 @@
       if (player?.fanForm?.baseSnapshot) this.endFanXiangyuForm(side, 'reset');
       else if (player?.fanForm) delete player.fanForm;
       if (player) {
+        delete player.templeCast; delete player.punchAt; delete player._knockupAnim;
         this.clearGladiatorArenaBuff(player);
         player.gladiatorLeap = null;
         player.isExecuting = false;
@@ -11628,7 +11638,7 @@
     }
     if (player.gladiatorLeap) return;
     player.position.x += direction * speed * 0.016;
-    if (player.id === 'venomscale') player.strideAt = Date.now();
+    if (player.id === 'venomscale' || player.id === 'monk') player.strideAt = Date.now();
     player.facing = direction;
     
     // ?湔??瑼Ｘ?拇??啁??
@@ -11687,7 +11697,9 @@
     
     this.cooldowns[playerId].attack = now;
     const ambush = player.id === 'venomscale' && VenomScale.claw(player,now);
-    const basicDamage = ambush ? player.attackDamage * player.passive.critical : player.attackDamage;
+    if (player.id === 'monk') player.punchAt=now;
+    const basicDamage = player.id==='monk' && Temple.enraged(player)
+      ? Math.round(player.attackDamage*(1+player.passive.bonus)) : ambush ? player.attackDamage * player.passive.critical : player.attackDamage;
     
     // ?剜?餅??嚗?瘙箄蝙?典?撅祆?瑽????恬?
     this.playAnimation(
@@ -12359,7 +12371,7 @@
 
     const selectedSkill = player.skills?.[skillType];
     if (!selectedSkill) return;
-    if (player.hunt) return;
+    if (player.hunt || player.templeCast) return;
     if (player.predator) {
       VenomScale.revert(player,now);
       if (skillType === 'ultimate' && player.predator) {
@@ -12547,6 +12559,10 @@
     }
     
     switch (skill.code) {
+      case SKILL_CODES.DRAGON_FIST:
+      case SKILL_CODES.VACUUM_WAVE:
+        Temple.cast(player,skill,now);
+        return;
       case SKILL_CODES.ACID_SPIT:
         VenomScale.spit(this, playerId, skill, now);
         break;
@@ -14697,6 +14713,7 @@
     const now = Date.now();
     
     this.gameState.projectiles = this.gameState.projectiles.filter(projectile => {
+      if ((this.players.player1?.templeCast || this.players.player2?.templeCast) && Temple.block(this,projectile,now)) return false;
       if (projectile.type === 'acidSpit') return VenomScale.fly(this, projectile, now);
       projectile.x += projectile.direction * projectile.speed * 0.016;
       
@@ -15502,7 +15519,7 @@
         const atkSide = attacker2 === this.players.player1 ? 'player1' : 'player2';
         
         // 撱箇?憌??芰?閬死??
-        this.gameState.effects.push({
+        const snowball = {
           type: 'snowball_fly',
           origin: typeof RangerEffects === "undefined" ? { ...attacker2.position } : RangerEffects.orbit(attacker2, attacker2.effects.snowballCharges, now),
           startX: attacker2.position.x,
@@ -15510,13 +15527,14 @@
           targetRef: target,
           startTime: now,
           duration: 200
-        });
+        };
+        this.gameState.effects.push(snowball);
         
         // 0.2蝘????瑕拿
         const gameRef = this;
         const targetRef = target;
         setTimeout(() => {
-          if (gameRef.gameState.winner) return;
+          if (gameRef.gameState.winner || snowball.blocked || (targetRef.templeCast && Temple.catchSnow(snowball, Date.now()))) return;
           let effectiveSnowballDamage = targetRef.id === 'beastmaster' && targetRef.isGolem
             ? Math.max(1, Math.round(snowDmg * (1 - (targetRef.skills.ultimate.golemDamageReduction ?? 0.4))))
             : snowDmg;
@@ -15568,8 +15586,8 @@
     if (damage >= 15 || options.ambush) damageType = 'critical'; // 憭批摰喟??湔?
     if (source && source.type === 'skill') damageType = 'skill';
     
-    this.addDamageNumber(target.position.x, target.position.y, damage, damageType);
-    if (!options.acidTick && attacker && attacker !== target) {
+    if (!options.waveTick) this.addDamageNumber(target.position.x, target.position.y, damage, damageType);
+    if (!options.waveTick && !options.acidTick && attacker && attacker !== target) {
       const kind = isBasicVisual ? 'basicHit' : 'impact';
       const impact = this.spawnCombatFlourish(kind, attacker, target, damage >= 15 ? 1.45 : damage >= 10 ? 1.15 : 0.9);
       if (impact && kind === 'basicHit') impact.duration = 195;
@@ -17032,7 +17050,7 @@
         }
       }
 
-      if (effect.type === 'snowball_fly') RangerEffects.snowball(ctx, effect, now);
+      if (effect.type === 'snowball_fly' && !effect.blocked) RangerEffects.snowball(ctx, effect, now);
       if (effect.type === 'frost_break') {
         RangerEffects.shatter(ctx, effect.x, effect.y, Math.min(1, (now - effect.startTime) / effect.duration));
       }

@@ -1,6 +1,10 @@
 // 道場鬥技盃專用：每一戰開始前，出場角色各選一張主選與次選。
 // 這個資料只描述卡牌與效果鍵；實際效果由 NinjaGame 的 tournament talent hooks 執行。
 const TOURNAMENT_TALENTS = {
+  monk: {
+    primary:[['monk_reach','長拳','昇龍拳射程提升至 175px。'],['monk_force','寸勁','昇龍拳傷害提升至 14 點。']],
+    secondary:[['monk_focus','凝神','真空波動拳蓄力縮短至 0.35 秒。'],['monk_flow','調息','真空波動拳冷卻縮短至 20 秒。']]
+  },
   venomscale: {
     primary: [['acid_reach','長吻','酸液噴吐射程提高至 280px。'],['acid_basin','蝕沼','酸池半徑提高至 75px。']],
     secondary: [['scale_armor','硬鱗','變身霸體延長至 1.75 秒。'],['scale_stride','疾掠','掠食突襲距離提高至 330px。']]

@@ -55,6 +55,7 @@
     
     // 瘚晷憿銝駁?
     this.schoolColors = {
+      monk:{primary:'#702f1b',secondary:'#fff2cf',accent:'#ffbe37'},
       venomscale: {primary:'#09603e',secondary:'#23ab66',accent:'#acff52'},
       fujin: { // 憸典?瘚?- ???脩頂
         primary: '#00BCD4',   // ?
@@ -1651,6 +1652,10 @@
   // 蝜芾ˊ?急鈭?
   drawStickman(ctx, x, y, frame, schoolId, facing = 1, scale = 1, form = 'steak') {
     // 鍛炎忍者不是火忍宗換色版：使用完整獨立的鍛甲、頭盔與重刃剪影。
+    if (schoolId === 'monk') {
+      Temple.body(ctx,x,y,facing,typeof form==='object'?form:null,Date.now(),scale);
+      return;
+    }
     if (schoolId === 'venomscale') {
       VenomArt.body(ctx,x,y,facing,typeof form === 'object' ? form : null,Date.now(),scale);
       return;

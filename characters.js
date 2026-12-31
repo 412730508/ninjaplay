@@ -1,5 +1,6 @@
 // 技能代碼系統 - 每個技能都有唯一標識符
 const SKILL_CODES = {
+  DRAGON_FIST: 'MNK_001', VACUUM_WAVE: 'MNK_002',
   ACID_SPIT: 'VSC_001',
   ANCIENT_PREDATOR: 'VSC_002',
   // 風影忍者技能代碼
@@ -1024,6 +1025,21 @@ const characters = {
         moveSpeed: 364, scale: 1.4, range: 300, travel: 210, damage: 8, pin: 1000,
         bites: 3, biteDamage: 3, biteInterval: 250,
         description: '化為巨蜥 6 秒，前 1.5 秒霸體。再按一次發動掠食突襲，向前撲擊 300px，撞擊 8 點，壓制 1 秒並撕咬 3 次，每次 3 點。撲空也消耗機會。' }
+    }
+  },
+
+  monk: {
+    id:'monk', name:'古寺和尚', organization:'古寺流',
+    maxHp:105, hp:105, moveSpeed:260, attackDamage:7, attackSpeed:700,
+    position:{x:100,y:300}, facing:1, isRanged:false,
+    passive:{name:'不屈鬥志', threshold:.3, bonus:.2, description:'生命值低於 30% 時，雙拳燃起金焰，普攻傷害提高 20%。'},
+    skills:{
+      normal:{code:SKILL_CODES.DRAGON_FIST, name:'昇龍拳', type:'近戰／擊飛',
+        cooldown:9000, range:150, damage:12, knockup:1750, duration:560,
+        description:'俯身向前上方出拳，命中前方 150px 內的敵人造成 12 點傷害，擊飛 1.75 秒。'},
+      ultimate:{code:SKILL_CODES.VACUUM_WAVE, name:'真空波動拳', type:'引導／推退',
+        cooldown:22000, charge:500, range:500, damage:1, rate:15, ticks:50, travelTicks:35, push:2,
+        description:'蓄力 0.5 秒後發出金色氣功波，每秒 15 段，每段 1 點。貼身最多 50 段，每遠 100px 少 7 段。持續推退並抵消敵方飛行道具。施放時無法移動，仍會受傷。'}
     }
   },
 

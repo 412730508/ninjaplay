@@ -2,6 +2,7 @@
 // Only static outlines are cached. All motion comes from the existing combat clock.
 const BasicAttacks = (() => {
   const colors = {
+    monk:['#933915','#ffcd47'],
     venomscale:['#073c2d','#a1ff35'],
     fujin:['#08576a','#28dabe'], katon:['#9e1e13','#ff7812'], forgefire:['#52192e','#ff4d0a'],
     suijin:['#144196','#3abfff'], raijin:['#63319c','#ffd631'], doton:['#562f27','#e8a459'],
@@ -117,6 +118,12 @@ const BasicAttacks = (() => {
       c.restore();
     }
     switch(id) {
+      case 'monk':
+        for(let n=0;n<3;n++) {
+          c.beginPath();c.ellipse(19+46*t-12*n,0,4+3*t,9+15*t-n*3,0,0,Math.PI*2);
+          c.strokeStyle=n?hue:white;c.lineWidth=2;c.stroke();
+        }
+        break;
       case 'venomscale':
         c.rotate(-.75+1.38*t);
         for(let i=-1;i<=1;i++) {

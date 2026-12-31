@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><radialGradient id="a"><stop stop-color="#ffe58b"/><stop offset="1" stop-color="#8b2816"/></radialGradient></defs>
+<path fill="url(#a)" d="M0 0h100v100H0z"/>
+<g fill="none" stroke="#ffd571"><circle cx="51" cy="44" r="39" stroke-width="3"/><circle cx="51" cy="44" r="34"/><path d="M0 39h100M49 0v100M11 5l82 80M92 6L9 87"/></g>
+<g stroke="#321816" stroke-width="4" stroke-linejoin="round">
+<path fill="#fff1c5" d="M4 102L15 70Q45 46 82 66L98 104Z"/>
+<path fill="#af3515" d="M0 99L13 65L32 55L72 102Z"/>
+<path fill="none" stroke="#ffb238" d="M18 67L50 100"/>
+<circle cx="52" cy="37" r="25" fill="#f3b46d"/>
+<path fill="#ffe5a1" stroke="none" d="M32 34Q39 10 63 19Q45 19 32 34"/>
+<path fill="none" d="M41 37l15 5M72 36l-10 6M54 45v4M65 44v4"/>
+<path d="M28 54Q54 105 77 54" stroke="#502516" stroke-dasharray=".6 9" stroke-linecap="round" stroke-width="9" fill="none"/>
+<path fill="#ec9421" d="M7 87l23-11 10 20-24 9ZM70 85l22 5-3 13H65Z"/>
+<path fill="#61331e" d="M6 70l14-11 12 7 1 13-21 8ZM71 85l-1-17 14-9 14 10-5 21Z"/>
+<path stroke="#ffe780" d="M11 91l22-10M70 90l22 5"/>
+</g></svg>
