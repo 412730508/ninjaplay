@@ -55,6 +55,7 @@
     
     // 瘚晷憿銝駁?
     this.schoolColors = {
+      mask:{primary:'#211933',secondary:'#544483',accent:'#56edc7'},
       geisha:{primary:'#64172d',secondary:'#dc3b64',accent:'#ffceb8'},
       chaos:{primary:'#351d51',secondary:'#b32980',accent:'#79ffdd'},
       frost:{primary:'#294699',secondary:'#659bff',accent:'#bfffff'},

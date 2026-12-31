@@ -366,25 +366,26 @@
 
     <script src="venomScale.js?v=scale-1"></script>
     <script src="venomArt.js?v=robes-1"></script>
-    <script src="geisha.js?v=petal-1"></script>
-    <script src="chaos.js?v=shuffle-1"></script>
+    <script src="mask.js?v=mask-1"></script>
+    <script src="geisha.js?v=mask-1"></script>
+    <script src="chaos.js?v=mask-1"></script>
     <script src="frost.js?v=frost-1"></script>
     <script src="yomi.js?v=abyss-1"></script>
     <script src="werewolf.js?v=moon-1"></script>
     <script src="monk.js?v=robes-1"></script>
-    <script src="characters.js?v=petal-1"></script>
+    <script src="characters.js?v=mask-1"></script>
     <script src="balance.js?v=nov-20-skill-tuning-1"></script>
     <script src="talents.js?v=moon-1"></script>
-    <script src="particleSystem.js?v=petal-1"></script>
+    <script src="particleSystem.js?v=mask-1"></script>
     <script src="rangerEffects.js?v=grove-1"></script>
     <script src="signatureSkills.js?v=jade-1"></script>
     <script src="sustainedEffects.js?v=scale-1"></script>
     <script src="mapSystem.js?v=grove-1"></script>
-    <script src="fighterArt.js?v=petal-1"></script>
-    <script src="stickmanAnimator.js?v=petal-1"></script>
-    <script src="basicAttacks.js?v=petal-1"></script>
-    <script src="gameEngine.js?v=petal-1"></script>
-    <script src="aiController.js?v=scale-1"></script>
+    <script src="fighterArt.js?v=mask-1"></script>
+    <script src="stickmanAnimator.js?v=mask-1"></script>
+    <script src="basicAttacks.js?v=mask-1"></script>
+    <script src="gameEngine.js?v=mask-1"></script>
+    <script src="aiController.js?v=mask-1"></script>
     <script>
         // 全局遊戲引擎實例
         let game = null;
@@ -990,6 +991,7 @@
             ranger: 'nature',
             warlock: 'blood',
             ronin: 'blade',
+            mask: 'masks',
             geisha: 'flower',
             chaos: 'chaos',
             frost: 'frost',
@@ -1022,6 +1024,7 @@
             ranger: { normal: '🔮', ultimate: '👻' },
             warlock: { normal: '🩸', ultimate: '💀' },
             ronin: { normal: '⚔️', ultimate: '🌀' },
+            mask: { normal:'🏮', ultimate:'🎭' },
             geisha: { normal:'💋', ultimate:'🪭' },
             chaos: { normal:'🃏', ultimate:'🌀' },
             frost: { normal:'❄️', ultimate:'🕰️' },
@@ -1054,6 +1057,7 @@
             ranger: '🏹',
             warlock: '🩸',
             ronin: '⚔️',
+            mask: '👹',
             geisha: '🌸',
             chaos: '🎭',
             frost: '❄️',
@@ -1090,6 +1094,7 @@
             warlock: 'assets/portraits/blood_pact.png',
             ronin: 'assets/portraits/ronin.png',
             fanxiangyu: 'assets/portraits/fanxiangyu.png',
+            mask: 'assets/portraits/mask.svg',
             geisha: 'assets/portraits/geisha.svg',
             chaos: 'assets/portraits/chaos.svg',
             frost: 'assets/portraits/frost.svg',
@@ -1123,6 +1128,7 @@
             ranger: { primary: '遠距消耗', secondary: '風箏游擊' },
             warlock: { primary: '遠距消耗', secondary: '吸血續戰' },
             ronin: { primary: '決鬥反制', secondary: '居合刺殺' },
+            mask: { primary:'吸魂借招', secondary:'變貌欺敵' },
             geisha: { primary:'單體魅惑', secondary:'近身收招' },
             chaos: { primary:'混沌變招', secondary:'遠近兼備' },
             frost: { primary:'延遲爆發', secondary:'緩速冰凍' },
@@ -2323,6 +2329,8 @@
             grid.innerHTML = '';
             
             const skillDescriptions = {
+                [SKILL_CODES.SOUL_LAMP]: {description:characters.mask.skills.normal.description,effects:['直線 390px','9～15 點']},
+                [SKILL_CODES.TAKE_FACE]: {description:characters.mask.skills.ultimate.description,effects:['前方 270px','吸魂 9 點','回血 5 點','7 秒內再按借招']},
                 [SKILL_CODES.CHARM_KISS]: {description:characters.geisha.skills.normal.description,effects:['直線 340px','4 點','魅惑 2.2 秒']},
                 [SKILL_CODES.FAREWELL_FAN]: {description:characters.geisha.skills.ultimate.description,effects:['前方 95px','16 點','魅惑時 22 點','滑退 120px']},
                 [SKILL_CODES.CHAOS_RETURN]: {description:characters.chaos.skills.normal.description,effects:['射程 320px','去程 7 點','回程 5 點']},

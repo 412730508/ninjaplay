@@ -538,6 +538,10 @@ class AIController {
   }
 
   isSkillReady(skillType) {
+    if (this.aiCharacter?.maskForm && skillType === 'ultimate') {
+      const face=this.aiCharacter.maskForm;
+      return !face.spent && Date.now()>=face.start+550 && Date.now()<face.end;
+    }
     if (this.aiCharacter?.predator && skillType === 'ultimate') {
       return !this.aiCharacter.predator.spent && !this.aiCharacter.hunt;
     }

@@ -1,5 +1,6 @@
 // 技能代碼系統 - 每個技能都有唯一標識符
 const SKILL_CODES = {
+  SOUL_LAMP:'MSK_001', TAKE_FACE:'MSK_002',
   CHARM_KISS:'GEI_001', FAREWELL_FAN:'GEI_002',
   CHAOS_RETURN:'CHS_001', CHAOS_TRINITY:'CHS_002',
   FROST_SEAL:'ICE_001', GLACIAL_CLOCK:'ICE_002',
@@ -1030,6 +1031,20 @@ const characters = {
         moveSpeed: 364, scale: 1.4, range: 300, travel: 210, damage: 8, pin: 1000,
         bites: 3, biteDamage: 3, biteInterval: 250,
         description: '化為巨蜥 6 秒，前 1.5 秒霸體。再按一次發動掠食突襲，向前撲擊 300px，撞擊 8 點，壓制 1 秒並撕咬 3 次，每次 3 點。撲空也消耗機會。' }
+    }
+  },
+
+  mask: {
+    id:'mask',name:'借面師',organization:'百相樓',maxHp:96,hp:96,
+    moveSpeed:270,attackDamage:6,attackSpeed:750,isRanged:false,position:{x:100,y:300},facing:1,
+    passive:{name:'拾魄',description:'每次普攻造成傷害時收取一縷魂火，最多保留兩縷，強化下一盞引魂燈。'},
+    skills:{
+      normal:{code:SKILL_CODES.SOUL_LAMP,name:'引魂燈',type:'直線／魂火',cooldown:8000,
+        range:390,speed:530,damage:9,bonus:3,
+        description:'放出一張燃著青焰的面具，命中造成 9 點傷害。每消耗一縷魂火追加 3 點，最多 15 點。'},
+      ultimate:{code:SKILL_CODES.TAKE_FACE,name:'奪相',type:'吸魂／借招',cooldown:20000,
+        range:270,damage:9,heal:5,duration:7000,
+        description:'抽取前方 270px 內的魂魄，造成 9 點傷害。得手後回復 5 點生命，借用對手原貌 7 秒。再按大招可借用一次對方小招，部分專屬招式轉化為魂技。保留自己的普攻、小招及屬性。'}
     }
   },
 

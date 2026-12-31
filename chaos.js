@@ -71,7 +71,7 @@ const Chaos=(()=>{
     return true;
   }
   function fly(g,q,now){
-    if(q.owner.id!=='chaos'||q.owner.hp<=0||q.owner!==g.players[q.side]||now-q.start>4500)return false;
+    if((q.owner.id!=='chaos'&&q.owner.id!=='mask')||q.owner.hp<=0||q.owner!==g.players[q.side]||now-q.start>4500)return false;
     if(!q.returning){
       const x=now>=q.turn?q.to:q.from+q.direction*q.speed*(now-q.start)/1000;
       if(!sweep(g,q,x,now))return false;

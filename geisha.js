@@ -46,27 +46,6 @@ const Geisha=(()=>{
       x:v.position.x,y:v.position.y,enchanted};
     p.effects.casting=now+s.travel;
   }
-  function fly(g,q,now){
-    const v=g.players[other(q.side)],s=q.skill;
-    if(q.owner.hp<=0||q.owner.id!=='geisha')return false;
-    const end=clamp(g,q.startX+q.direction*Math.min(s.range,(now-q.startTime)*s.speed/1000));
-    const from=q.x,n=Math.max(1,Math.ceil(Math.abs(end-from)/9));
-    for(let i=1;i<=n;i++){
-      const prev=q.x;q.x=from+(end-from)*i/n;
-      if((g.players.player1.templeCast||g.players.player2.templeCast)&&Temple.block(g,q,now))return false;
-      const wall=g.gameState.talentBarriers?.find(b=>b.owner!==q.owner&&b.hitsRemaining>0&&now<b.expiresAt&&
-        Math.abs(q.x-b.x)<=b.width/2&&Math.abs(q.y-b.y)<=70);
-      if(wall){wall.hitsRemaining--;return false}
-      if(g.checkProjectileHitMinions(q)||g.checkProjectileHitPuppet(q))return false;
-      if(v.hp>0&&!v.yangSwallowedBy&&Math.abs(v.position.y-q.y)<72&&
-         v.position.x>=Math.min(prev,q.x)&&v.position.x<=Math.max(prev,q.x)){
-        const r=g.dealDamage(v,s.damage,q.side,{basicVisual:true});
-        if(r.damage&&!r.blocked&&!r.formBroken&&v.hp>0&&!(v.effects.superArmor>now))charm(g,q.side,v,s,now);
-        return false;
-      }
-    }
-    return Math.abs(end-q.startX)<s.range&&end>80&&end<g.canvasWidth-80;
-  }
   function update(g,now){
     for(const side of ['player1','player2']){
       const v=g.players[side],a=v.charm,b=v.farewell;
@@ -170,5 +149,5 @@ const Geisha=(()=>{
       }
     }
   }
-  return {cast,fly,update,render,kiss,fan,flower};
+  return {cast,charm,update,render,kiss,fan,flower};
 })();
