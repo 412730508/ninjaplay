@@ -1,6 +1,10 @@
 // 道場鬥技盃專用：每一戰開始前，出場角色各選一張主選與次選。
 // 這個資料只描述卡牌與效果鍵；實際效果由 NinjaGame 的 tournament talent hooks 執行。
 const TOURNAMENT_TALENTS = {
+  werewolf: {
+    primary:[['wolf_stride','踏雪','飛撲距離增加至 300px。'],['wolf_scent','留痕','牙印延長至 6 秒。']],
+    secondary:[['wolf_territory','拓野','獵場半徑增加至 210px。'],['wolf_trap','封喉','夾擊定身延長至 0.9 秒。']]
+  },
   monk: {
     primary:[['monk_reach','長拳','昇龍拳射程提升至 175px。'],['monk_force','寸勁','昇龍拳傷害提升至 14 點。']],
     secondary:[['monk_focus','凝神','真空波動拳蓄力縮短至 0.35 秒。'],['monk_flow','調息','真空波動拳冷卻縮短至 20 秒。']]

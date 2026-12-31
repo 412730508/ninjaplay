@@ -196,6 +196,7 @@
     this.updateEffects();
     
     // ?湔????
+    if (this.players.player1?.id==='werewolf'||this.players.player2?.id==='werewolf') Wolf.update(this,Date.now());
     if (this.players.player1?.templeCast || this.players.player2?.templeCast) Temple.update(this,Date.now());
     this.updateProjectiles();
     
@@ -427,6 +428,7 @@
     }
     
     // 皜脫??拙振
+    if (this.players.player1?.id==='werewolf'||this.players.player2?.id==='werewolf') Wolf.render(this,Date.now());
     this.renderPlayers();
     if (this.players.player1?.templeCast || this.players.player2?.templeCast) Temple.render(this,Date.now());
     this.renderFanArgumentWaves();
@@ -1498,7 +1500,7 @@
               player.id,
               player.facing,
               1,
-              (player.id === 'venomscale' || player.id === 'monk') ? player : player.stephenForm
+              (player.id === 'werewolf' || player.id === 'venomscale' || player.id === 'monk') ? player : player.stephenForm
             );
           }
         }
@@ -9126,6 +9128,8 @@
       [SKILL_CODES.STEPHEN_GRILL]: 'stephenGrill',
       [SKILL_CODES.STEPHEN_SMOKE]: 'stephenBreath',
       [SKILL_CODES.STEPHEN_BREATH]: 'stephenBreath',
+      [SKILL_CODES.WOLF_POUNCE]: 'attack',
+      [SKILL_CODES.MOON_PACK]: 'attack',
       [SKILL_CODES.DRAGON_FIST]: 'attack',
       [SKILL_CODES.VACUUM_WAVE]: 'attack',
       [SKILL_CODES.ACID_SPIT]: 'attack',
@@ -9843,6 +9847,10 @@
     if (has('lingering_rhythm')) player.passive.fourthHitSlowDuration = 1200;
     if (has('burning_up')) player.moveSpeed = 280;
     if (has('third_slash')) player.passive.thirdStrikeRangeBonus = 120;
+    if (has('wolf_stride')) normal.range=300;
+    if (has('wolf_scent')) normal.mark=6000;
+    if (has('wolf_territory')) ultimate.radius=210;
+    if (has('wolf_trap')) ultimate.root=900;
     if (has('monk_reach')) normal.range=175;
     if (has('monk_force')) normal.damage=14;
     if (has('monk_focus')) ultimate.charge=350;
@@ -10712,7 +10720,7 @@
       pressed.normal = true;
       pressed.ultimate = true;
     }
-    delete target.templeCast;
+    delete target.templeCast; delete target.wolfLeap; delete target.wolfPack;
     target.yangCoffee = null;
     target.stephenChargeStart = 0;
     target.stephenChargeDuration = 0;
@@ -11217,6 +11225,7 @@
       if (player?.fanForm?.baseSnapshot) this.endFanXiangyuForm(side, 'reset');
       else if (player?.fanForm) delete player.fanForm;
       if (player) {
+        delete player.wolfLeap; delete player.wolfPack; delete player.scentUntil; delete player.wolfHealAt; delete player.wolfHit;
         delete player.templeCast; delete player.punchAt; delete player._knockupAnim;
         this.clearGladiatorArenaBuff(player);
         player.gladiatorLeap = null;
@@ -11562,6 +11571,10 @@
     if (player.isExecuting) return;
     
     let speed = player.moveSpeed;
+    if(player.id==='werewolf'){
+      const prey=this.players[playerId==='player1'?'player2':'player1'];
+      if(Wolf.scent(player,prey,Date.now()) && (prey.position.x-player.position.x)*direction>0) speed*=1+player.passive.haste;
+    }
     if (player.gladiatorArenaBuffUntil > Date.now()) speed *= (player.gladiatorArenaMoveSpeedMultiplier || 1.2);
     if (player.id === 'yanghong' && player.yangCoffee) speed *= player.skills.normal.moveMultiplier;
     if (player.id === 'yanghong' && player.yangUltimate?.phase === 'swallow') speed *= player.skills.ultimate.swallowedMoveMultiplier;
@@ -12043,6 +12056,7 @@
     // ? 撗拍敹?餌????
     const damageResult = this.dealDamage(opponent, damage, playerId, { isBasicAttack: true, ambush });
 
+    if (player.id==='werewolf' && damageResult.damage>0) Wolf.feed(this,player,opponent,now);
     if (damageResult.hit && player.talentFallingPetals && !this.isAdjudicatorMobilityLocked(playerId, now)) {
       const stepDirection = opponent.position.x >= player.position.x ? 1 : -1;
       player.position.x = Math.max(80, Math.min(this.canvasWidth - 80, player.position.x + stepDirection * 100));
@@ -12320,7 +12334,7 @@
     if (!skill) return false;
     if (skill.code === SKILL_CODES.THUNDER_PUNCH) return !!skill.preDash;
     return [
-      SKILL_CODES.WIND_DASH, SKILL_CODES.FIRE_RUSH, SKILL_CODES.FORGE_FIRE_SPIN,
+      SKILL_CODES.WOLF_POUNCE, SKILL_CODES.WIND_DASH, SKILL_CODES.FIRE_RUSH, SKILL_CODES.FORGE_FIRE_SPIN,
       SKILL_CODES.THUNDER_STEP, SKILL_CODES.SHADOW_STRIKE, SKILL_CODES.SAVAGE_SUPLEX,
       SKILL_CODES.STEALTH_DASH, SKILL_CODES.FLASH_CUT, SKILL_CODES.IAI_FLASH,
       SKILL_CODES.EXILE_GALE_DASH, SKILL_CODES.STORM_EXECUTION,
@@ -12371,7 +12385,8 @@
 
     const selectedSkill = player.skills?.[skillType];
     if (!selectedSkill) return;
-    if (player.hunt || player.templeCast) return;
+    if (player.hunt || player.templeCast || player.wolfLeap) return;
+    if (selectedSkill.code===SKILL_CODES.WOLF_POUNCE && player.effects.rooted>now) return;
     if (player.predator) {
       VenomScale.revert(player,now);
       if (skillType === 'ultimate' && player.predator) {
@@ -12559,6 +12574,10 @@
     }
     
     switch (skill.code) {
+      case SKILL_CODES.WOLF_POUNCE:
+      case SKILL_CODES.MOON_PACK:
+        Wolf.cast(this,player,skill,now);
+        return;
       case SKILL_CODES.DRAGON_FIST:
       case SKILL_CODES.VACUUM_WAVE:
         Temple.cast(player,skill,now);

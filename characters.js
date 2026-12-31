@@ -1,5 +1,6 @@
 // 技能代碼系統 - 每個技能都有唯一標識符
 const SKILL_CODES = {
+  WOLF_POUNCE:'WLF_001', MOON_PACK:'WLF_002',
   DRAGON_FIST: 'MNK_001', VACUUM_WAVE: 'MNK_002',
   ACID_SPIT: 'VSC_001',
   ANCIENT_PREDATOR: 'VSC_002',
@@ -1025,6 +1026,21 @@ const characters = {
         moveSpeed: 364, scale: 1.4, range: 300, travel: 210, damage: 8, pin: 1000,
         bites: 3, biteDamage: 3, biteInterval: 250,
         description: '化為巨蜥 6 秒，前 1.5 秒霸體。再按一次發動掠食突襲，向前撲擊 300px，撞擊 8 點，壓制 1 秒並撕咬 3 次，每次 3 點。撲空也消耗機會。' }
+    }
+  },
+
+  werewolf: {
+    id:'werewolf',name:'狼人',organization:'御獸',maxHp:100,hp:100,
+    moveSpeed:290,attackDamage:7,attackSpeed:650,isRanged:false,position:{x:100,y:300},facing:1,
+    passive:{name:'血跡追獵',threshold:.5,haste:.2,heal:4,interval:4000,
+      description:'敵人低於半血或帶有牙印時，朝他移動加速 20%。普攻對獵物造成傷害時回復 4 HP，每 4 秒一次。'},
+    skills:{
+      normal:{code:SKILL_CODES.WOLF_POUNCE,name:'裂牙飛撲',type:'突進／標記',cooldown:8000,
+        range:260,travel:240,damage:10,mark:4000,
+        description:'向前飛撲最多 260px，撞上敵人立即停下，造成 10 點傷害並留下 4 秒牙印，觸發血跡追獵。'},
+      ultimate:{code:SKILL_CODES.MOON_PACK,name:'月蝕圍獵',type:'區域／定身',cooldown:19000,
+        offset:165,radius:185,range:350,delay:650,interval:1000,damage:7,finish:10,root:650,
+        description:'在前方召喚固定獵場，0.65 秒後狼群每秒出擊一次，依序造成 7、7、10 點傷害。最後夾擊定身 0.65 秒。期間可自由行動，離開獵場可躲避。'}
     }
   },
 

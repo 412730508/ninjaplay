@@ -366,19 +366,20 @@
 
     <script src="venomScale.js?v=scale-1"></script>
     <script src="venomArt.js?v=robes-1"></script>
+    <script src="werewolf.js?v=moon-1"></script>
     <script src="monk.js?v=robes-1"></script>
-    <script src="characters.js?v=temple-1"></script>
+    <script src="characters.js?v=moon-1"></script>
     <script src="balance.js?v=nov-20-skill-tuning-1"></script>
-    <script src="talents.js?v=temple-1"></script>
-    <script src="particleSystem.js?v=temple-1"></script>
+    <script src="talents.js?v=moon-1"></script>
+    <script src="particleSystem.js?v=moon-1"></script>
     <script src="rangerEffects.js?v=grove-1"></script>
     <script src="signatureSkills.js?v=jade-1"></script>
     <script src="sustainedEffects.js?v=scale-1"></script>
     <script src="mapSystem.js?v=grove-1"></script>
-    <script src="fighterArt.js?v=robes-1"></script>
-    <script src="stickmanAnimator.js?v=robes-1"></script>
-    <script src="basicAttacks.js?v=temple-1"></script>
-    <script src="gameEngine.js?v=temple-1"></script>
+    <script src="fighterArt.js?v=moon-1"></script>
+    <script src="stickmanAnimator.js?v=moon-1"></script>
+    <script src="basicAttacks.js?v=moon-1"></script>
+    <script src="gameEngine.js?v=moon-1"></script>
     <script src="aiController.js?v=scale-1"></script>
     <script>
         // 全局遊戲引擎實例
@@ -985,6 +986,7 @@
             ranger: 'nature',
             warlock: 'blood',
             ronin: 'blade',
+            werewolf: 'beast',
             monk: 'temple',
             venomscale: 'beast',
             beastmaster: 'beast',
@@ -1012,6 +1014,7 @@
             ranger: { normal: '🔮', ultimate: '👻' },
             warlock: { normal: '🩸', ultimate: '💀' },
             ronin: { normal: '⚔️', ultimate: '🌀' },
+            werewolf: { normal:'🐾', ultimate:'🌘' },
             monk: { normal:'🥊', ultimate:'☀️' },
             venomscale: { normal: '🧪', ultimate: '🦎' },
             beastmaster: { normal: '🐙', ultimate: '🪨' },
@@ -1039,6 +1042,7 @@
             ranger: '🏹',
             warlock: '🩸',
             ronin: '⚔️',
+            werewolf: '🐺',
             monk: '📿',
             venomscale: '🦎',
             beastmaster: '🐙',
@@ -1070,6 +1074,7 @@
             warlock: 'assets/portraits/blood_pact.png',
             ronin: 'assets/portraits/ronin.png',
             fanxiangyu: 'assets/portraits/fanxiangyu.png',
+            werewolf: 'assets/portraits/werewolf.svg',
             monk: 'assets/portraits/monk.svg',
             venomscale: 'assets/portraits/venomscale.svg',
             beastmaster: 'assets/portraits/beastmaster.png',
@@ -1098,6 +1103,7 @@
             ranger: { primary: '遠距消耗', secondary: '風箏游擊' },
             warlock: { primary: '遠距消耗', secondary: '吸血續戰' },
             ronin: { primary: '決鬥反制', secondary: '居合刺殺' },
+            werewolf: { primary:'近戰追獵', secondary:'狼群圍攻' },
             monk: { primary:'均衡反擊', secondary:'遠近兼備' },
             venomscale: { primary: '隱形伏擊', secondary: '腐蝕壓制' },
             beastmaster: { primary: '變身壓制', secondary: '抓取控場' },
@@ -2293,6 +2299,8 @@
             grid.innerHTML = '';
             
             const skillDescriptions = {
+                [SKILL_CODES.WOLF_POUNCE]: {description:characters.werewolf.skills.normal.description,effects:['飛撲 260px','10 點','牙印 4 秒']},
+                [SKILL_CODES.MOON_PACK]: {description:characters.werewolf.skills.ultimate.description,effects:['半徑 185px','7 + 7 + 10','定身 0.65 秒']},
                 [SKILL_CODES.DRAGON_FIST]: {description:characters.monk.skills.normal.description,effects:['前方 150px','12 點','擊飛 1.75 秒']},
                 [SKILL_CODES.VACUUM_WAVE]: {description:characters.monk.skills.ultimate.description,effects:['射程 500px','持續 3.33 秒','最多 50 點','抵消飛行道具']},
                 [SKILL_CODES.ACID_SPIT]: { description: characters.venomscale.skills.normal.description,

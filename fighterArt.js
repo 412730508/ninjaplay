@@ -2,6 +2,7 @@
 // Paths contain only fixed silhouettes. Poses and cloth movement use transforms.
 const FighterArt = (() => {
   const palettes={
+    werewolf:['#202443','#5564a0','#82faff','#d5ebff'],
     fujin:['#17455d','#1bada9','#97ffec','#e1f5fb'],
     katon:['#4d1b2d','#dc3031','#ffaf35','#32202e'],
     forgefire:['#472131','#993733','#ffbe45','#e35c23'],
@@ -41,14 +42,17 @@ const FighterArt = (() => {
   function draw(c,x,y,f,id,face,scale,form,animator) {
     const [dark,mid,light,hair]=palettes[id],now=Date.now();
     const sway=Math.sin(now*.004+x*.008),flutter=Math.sin(now*.007);
-    const heavy=['gladiator','doton','forgefire','beastmaster'].includes(id);
+    const heavy=['gladiator','doton','forgefire','beastmaster','werewolf'].includes(id);
     const robe=['adjudicator','shamisen','rei','puppeteer','suijin','warlock'].includes(id);
     const civilian=['stephen','yanghong','fanxiangyu'].includes(id);
-    const fist=['taijutsu','raijin','azure_disciple','beastmaster'].includes(id);
+    const fist=['taijutsu','raijin','azure_disciple','beastmaster','werewolf'].includes(id);
     const idle=animator.animations.idle.includes(f);
     const stride=animator.animations.walk.indexOf(f);
     const phase=stride*2*Math.PI/animator.animations.walk.length;
-    const lean=(f.body?.rotation||0)*rad*.72;
+    const wolf=id==='werewolf';
+    const leap=wolf&&form?.wolfLeap,pack=wolf&&form?.wolfPack;
+    const howl=pack&&now-pack.start<450;
+    const lean=leap?.dir ? .97 : howl ? -.34 : (wolf ? .23 : 0)+(f.body?.rotation||0)*rad*.72;
     const P=(...args)=>paint(c,...args),D=(...args)=>disc(c,...args);
     const L=(d,h,w=1.6)=>P(d,null,h,w);
     const tilt=(a,b,r=0)=>{c.save();c.translate(a,b);c.rotate(r)};
@@ -60,6 +64,12 @@ const FighterArt = (() => {
     }
     function cloth(){
       tilt(-8,-39,.07*sway);
+      if(wolf){
+        tilt(3,38,.13*sway);
+        P('M4 -3Q-43 8 -58 -25L-57 -16L-70 -28Q-67 -5 -52 3L-60 2Q-38 25 -4 10Z',mid);
+        P('M-47 -10L-58 -25L-57 -16L-70 -28Q-67 -5 -52 3L-60 2L-42 12L-46 4L-34 6Z',hair);
+        end();
+      }
       if(id==='exileblade'){
         P('M-2 -7L-20 -9L-27 -19L-28 4L-43 33L-24 21L-33 45L-10 25L2 7Z',dark);
         L('M-24 -9L-22 4L-36 25M-13 12L-26 36',light,2);
@@ -104,7 +114,8 @@ const FighterArt = (() => {
     function leg(k,pose={}){
       let a=(pose.upperRotation||0)*rad*.84-k*.31-.1;
       let b=(pose.lowerRotation||0)*rad*.8+.18;
-      if(stride>=0) {
+      if(leap){a=k<0?1.28:.45;b=.55}
+      else if(stride>=0) {
         // Keep the supporting foot on the floor and fold the passing knee.
         const dx=17*k*Math.sin(phase);
         const dy=43-12*Math.max(0,k*Math.cos(phase));
@@ -168,6 +179,10 @@ const FighterArt = (() => {
         if(fist)L('M-9 -16L0 -12L9 -16',silver,2);
       }
       switch(id){
+        case 'werewolf':
+          P('M-15 -44L-23 -41L-17 -34L-20 -28L-10 -30L-12 -21L-3 -26L3 -18L11 -28L18 -25L15 -36L22 -39L8 -44Z',hair);
+          P('M-12 -38L3 -28L15 -37L10 -40L-4 -44Z','#b92350');
+          gem(3,-26,6,form?.wolfHealAt>now?mid:light);break;
         case 'raijin':
           P('M9 -40L-6 -25L0 -25L-4 -13L12 -29L5 -28Z',light);break;
         case 'exileblade':
@@ -211,6 +226,11 @@ const FighterArt = (() => {
     function head(){
       const h=f.head||{};
       tilt((h.x||0)*.6,-59+(h.y||0)*.65,(h.rotation||0)*rad*.68);
+      if(wolf){
+        if(howl)c.rotate(-.68);else if(leap)c.rotate(-.87);
+        Wolf.head(c,form?.scentUntil>now);
+        end();return;
+      }
       const photo=id==='stephen'?animator.stephenHeadImage:id==='yanghong'?animator.yangHongHeadImage:id==='fanxiangyu'?animator.fanHeadImage:null;
       if(photo?.naturalWidth){
         c.imageSmoothingEnabled=false;
@@ -369,8 +389,8 @@ const FighterArt = (() => {
     }
     function arm(k,pose={}){
       const u=pose.upperRotation||0,v=pose.lowerRotation||0;
-      const upper=idle?(k===1?-.41:.6):-.76*u*rad-.27*k;
-      const fore=idle?(k===1?(fist?-1.87:-1.05):-.41):-.83*v*rad-.65*k;
+      const upper=leap?-2.31+k*.29:idle?(k===1?-.41:.6):-.76*u*rad-.27*k;
+      const fore=leap?-.26:idle?(k===1?(fist?-1.87:-1.05):-.41):-.83*v*rad-.65*k;
       tilt(k*12,-36,upper);
       P('M-5 -3L4 -5L7 11L4 21H-4L-7 9Z',civilian?hair:dark);
       if(id==='doton'){
@@ -395,12 +415,18 @@ const FighterArt = (() => {
       D(0,0,fist?8:5,civilian?'#efab78':fist?mid:dark);
       if(fist){
         L('M-4 -3L2 -5L6 0',light,2.3);
+        if(wolf){
+          P('M1 -6L12 -11L21 -6L11 -5L24 0L10 2L19 9L3 6Z',hair);
+          L('M4 -4L13 -7M5 0L15 0M4 3L11 6',light);
+        }
         if(id==='beastmaster')P('M4 -4L17 -7L8 0L19 2L4 6Z',hair);
         if(id==='azure_disciple'||id==='raijin')P('M0 6L-6 -3L-2 -2L-4 -14L6 0L2 -1Z',light,null);
       }else L('M-2 -2H2',light,1.4);
       end();end();end();
     }
-    tilt(x,y);c.scale(face*scale,scale);if(stride>=0)c.translate(0,2);c.lineJoin=c.lineCap='round';
+    tilt(x,y);c.scale(face*scale,scale);if(stride>=0)c.translate(0,2);
+    if(leap)c.translate(-23,-34*Math.sin(Math.PI*(now-leap.start)/leap.s.travel));
+    c.lineJoin=c.lineCap='round';
     tilt(0,idle?sway*1.3:0,lean);cloth();end();
     leg(-1,f.leftLeg);leg(1,f.rightLeg);
     tilt(0,idle?sway*1.3:0,lean);
