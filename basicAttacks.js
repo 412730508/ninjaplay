@@ -2,6 +2,7 @@
 // Only static outlines are cached. All motion comes from the existing combat clock.
 const BasicAttacks = (() => {
   const colors = {
+    chaos:['#532171','#ff5b97'],
     frost:['#4465e1','#bfffff'],
     yomi:['#600e38','#ff7041'],
     werewolf:['#46336d','#8dfcff'],
@@ -121,6 +122,12 @@ const BasicAttacks = (() => {
       c.restore();
     }
     switch(id) {
+      case 'chaos':
+        for(let j=0;j<3;j++){
+          c.save();c.rotate((j-1)*.48-.48+.96*t);c.translate(36+27*t,0);c.rotate(t*3);
+          paint(c,'M-7 -12H7V12H-7Z',['#ff5186','#65ffcd','#ffcf50'][j],ink,2);
+          paint(c,'M0 -7L4 0L0 7L-4 0Z',white);c.restore();
+        }break;
       case 'frost':
         c.rotate(-.6+1.13*t);
         paint(c,'M3 14L45 -18L82 -14L61 -5L69 -1L21 6Z',hue,ink,2);

@@ -2,6 +2,7 @@
 // Paths contain only fixed silhouettes. Poses and cloth movement use transforms.
 const FighterArt = (() => {
   const palettes={
+    chaos:['#28163e','#9e2877','#6fffdb','#fff0c9'],
     frost:['#222752','#526bce','#92ffff','#efffff'],
     yomi:['#290e2d','#961937','#ff9044','#ffe4b6'],
     werewolf:['#202443','#5564a0','#82faff','#d5ebff'],
@@ -45,7 +46,7 @@ const FighterArt = (() => {
     const [dark,mid,light,hair]=palettes[id],now=Date.now();
     const sway=Math.sin(now*.004+x*.008),flutter=Math.sin(now*.007);
     const heavy=['gladiator','doton','forgefire','beastmaster','werewolf'].includes(id);
-    const robe=['frost','yomi','adjudicator','shamisen','rei','puppeteer','suijin','warlock'].includes(id);
+    const robe=['chaos','frost','yomi','adjudicator','shamisen','rei','puppeteer','suijin','warlock'].includes(id);
     const civilian=['stephen','yanghong','fanxiangyu'].includes(id);
     const fist=['taijutsu','raijin','azure_disciple','beastmaster','werewolf'].includes(id);
     const idle=animator.animations.idle.includes(f);
@@ -70,6 +71,16 @@ const FighterArt = (() => {
         tilt(3,38,.13*sway);
         P('M4 -3Q-43 8 -58 -25L-57 -16L-70 -28Q-67 -5 -52 3L-60 2Q-38 25 -4 10Z',mid);
         P('M-47 -10L-58 -25L-57 -16L-70 -28Q-67 -5 -52 3L-60 2L-42 12L-46 4L-34 6Z',hair);
+        end();
+      }
+      if(id==='chaos'){
+        tilt(-9,-3,sway*.18);
+        P('M2 -10L-27 -17L-14 -4L-36 4L-17 9L-25 21L-6 14Z',mid);
+        L('M-16 -9L-9 -3L-22 4',light);
+        for(let i=0;i<3;i++){
+          tilt(-20-4*i,16+i*12,-.3*i+.23*flutter);
+          gem(0,0,5,['#ff5086',light,'#ffda55'][i]);end();
+        }
         end();
       }
       if(id==='frost'){
@@ -199,6 +210,12 @@ const FighterArt = (() => {
         if(fist)L('M-9 -16L0 -12L9 -16',silver,2);
       }
       switch(id){
+        case 'chaos':
+          P('M-13 -40L-6 -41L0 -32L7 -44L14 -40L2 -17L-11 -25Z',ink);
+          P('M-13 -42L-11 -35L-2 -27L-5 -39Z','#ff4e85');
+          P('M1 -29L8 -41L17 -43L10 -32Z',light);
+          gem(0,-25,5,'#ffd34d');
+          P('M-14 -3L-4 1L-10 22L-19 10Z','#ff4e85');gem(-11,8,4,hair);break;
         case 'frost':
           P('M-16 -38L-11 -44L0 -38L11 -43L14 -37L3 -26L-3 -32L-8 -26Z',hair);
           gem(-1,-27,6);
@@ -279,6 +296,17 @@ const FighterArt = (() => {
         L('M-7 6L0 9L8 7',light);
         P('M-14 -5L-19 -20L-10 -12L-9 -27L-1 -10L-8 -2Z',mid);
         gem(-9,-7,6);end();return;
+      }
+      if(id==='chaos'){
+        P('M-16 -5Q-32 -27 -34 -6Q-30 -35 -7 -19L-5 -26L4 -16Q19 -34 26 -20L20 -22L21 -12L13 -5Z',mid);
+        P('M-14 -6Q-15 -27 2 -30L-4 -21L7 -9Z',light);
+        D(-33,-7,3,'#ffd34d');D(24,-21,3,light);
+        P('M-16 -10L1 -14L18 -9L16 5L5 18L-10 12Z',hair);
+        P('M3 -13L18 -9L16 5L5 18L0 7L7 1L1 -3Z',ink);
+        P('M-11 -4L-1 -8L1 -2L-4 3Z',mid,null);
+        P('M7 -2L16 -7L12 1Z',light,null);
+        L('M-7 5L1 10',ink,2);L('M2 10L12 5',hair,2);
+        gem(-11,4,3,'#ff4e85');end();return;
       }
       const photo=id==='stephen'?animator.stephenHeadImage:id==='yanghong'?animator.yangHongHeadImage:id==='fanxiangyu'?animator.fanHeadImage:null;
       if(photo?.naturalWidth){
@@ -423,6 +451,8 @@ const FighterArt = (() => {
           P('M0 -43L5 -19L1 -10L-4 -17Z',light,null);
           L('M0 -39L0 -14',silver,2);
           gem(0,-11,5);break;
+        case 'chaos':
+          Chaos.held(c,form,now);break;
         case 'rei':case 'warlock':
           c.translate(7,-14+3*sway);
           D(0,0,10,mid);D(-1,-1,7,light,null);D(-3,-3,3,silver,null);

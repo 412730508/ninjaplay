@@ -366,22 +366,23 @@
 
     <script src="venomScale.js?v=scale-1"></script>
     <script src="venomArt.js?v=robes-1"></script>
+    <script src="chaos.js?v=shuffle-1"></script>
     <script src="frost.js?v=frost-1"></script>
     <script src="yomi.js?v=abyss-1"></script>
     <script src="werewolf.js?v=moon-1"></script>
     <script src="monk.js?v=robes-1"></script>
-    <script src="characters.js?v=frost-1"></script>
+    <script src="characters.js?v=shuffle-1"></script>
     <script src="balance.js?v=nov-20-skill-tuning-1"></script>
     <script src="talents.js?v=moon-1"></script>
-    <script src="particleSystem.js?v=frost-1"></script>
+    <script src="particleSystem.js?v=shuffle-1"></script>
     <script src="rangerEffects.js?v=grove-1"></script>
     <script src="signatureSkills.js?v=jade-1"></script>
     <script src="sustainedEffects.js?v=scale-1"></script>
     <script src="mapSystem.js?v=grove-1"></script>
-    <script src="fighterArt.js?v=frost-1"></script>
-    <script src="stickmanAnimator.js?v=frost-1"></script>
-    <script src="basicAttacks.js?v=frost-1"></script>
-    <script src="gameEngine.js?v=frost-1"></script>
+    <script src="fighterArt.js?v=shuffle-1"></script>
+    <script src="stickmanAnimator.js?v=shuffle-1"></script>
+    <script src="basicAttacks.js?v=shuffle-1"></script>
+    <script src="gameEngine.js?v=shuffle-1"></script>
     <script src="aiController.js?v=scale-1"></script>
     <script>
         // 全局遊戲引擎實例
@@ -988,6 +989,7 @@
             ranger: 'nature',
             warlock: 'blood',
             ronin: 'blade',
+            chaos: 'chaos',
             frost: 'frost',
             yomi: 'underworld',
             werewolf: 'beast',
@@ -1018,6 +1020,7 @@
             ranger: { normal: '🔮', ultimate: '👻' },
             warlock: { normal: '🩸', ultimate: '💀' },
             ronin: { normal: '⚔️', ultimate: '🌀' },
+            chaos: { normal:'🃏', ultimate:'🌀' },
             frost: { normal:'❄️', ultimate:'🕰️' },
             yomi: { normal:'⛓️', ultimate:'🌋' },
             werewolf: { normal:'🐾', ultimate:'🌘' },
@@ -1048,6 +1051,7 @@
             ranger: '🏹',
             warlock: '🩸',
             ronin: '⚔️',
+            chaos: '🎭',
             frost: '❄️',
             yomi: '👹',
             werewolf: '🐺',
@@ -1082,6 +1086,7 @@
             warlock: 'assets/portraits/blood_pact.png',
             ronin: 'assets/portraits/ronin.png',
             fanxiangyu: 'assets/portraits/fanxiangyu.png',
+            chaos: 'assets/portraits/chaos.svg',
             frost: 'assets/portraits/frost.svg',
             yomi: 'assets/portraits/yomi.svg',
             werewolf: 'assets/portraits/werewolf.svg',
@@ -1113,6 +1118,7 @@
             ranger: { primary: '遠距消耗', secondary: '風箏游擊' },
             warlock: { primary: '遠距消耗', secondary: '吸血續戰' },
             ronin: { primary: '決鬥反制', secondary: '居合刺殺' },
+            chaos: { primary:'混沌變招', secondary:'遠近兼備' },
             frost: { primary:'延遲爆發', secondary:'緩速冰凍' },
             yomi: { primary:'勾魂牽引', secondary:'地獄決鬥' },
             werewolf: { primary:'近戰追獵', secondary:'狼群圍攻' },
@@ -2311,6 +2317,8 @@
             grid.innerHTML = '';
             
             const skillDescriptions = {
+                [SKILL_CODES.CHAOS_RETURN]: {description:characters.chaos.skills.normal.description,effects:['射程 320px','去程 7 點','回程 5 點']},
+                [SKILL_CODES.CHAOS_TRINITY]: {description:characters.chaos.skills.ultimate.description,effects:['紅刃 10 點','綠心 7 點＋回復','金翼 7 點＋加速']},
                 [SKILL_CODES.FROST_SEAL]: {description:characters.frost.skills.normal.description,effects:['射程 300px','3 + 8 點','緩速 35%','補普攻可冰凍']},
                 [SKILL_CODES.GLACIAL_CLOCK]: {description:characters.frost.skills.ultimate.description,effects:['1.4 秒後鐘響','冰凍 1.15 秒','4 + 15 點']},
                 [SKILL_CODES.SOUL_HOOK]: {description:characters.yomi.skills.normal.description,effects:['射程 320px','9 點','追魂 3 秒']},

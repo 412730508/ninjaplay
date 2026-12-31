@@ -196,6 +196,7 @@
     this.updateEffects();
     
     // ?湔????
+    if (this.players.player1?.trinity || this.players.player2?.trinity) Chaos.update(this,Date.now());
     if (this.gameState.frost) Frost.update(this,Date.now());
     if (this.gameState.hell || this.players.player1?.soulCast || this.players.player2?.soulCast) Yomi.update(this,Date.now());
     if (this.players.player1?.id==='werewolf'||this.players.player2?.id==='werewolf') Wolf.update(this,Date.now());
@@ -434,6 +435,7 @@
     if (this.players.player1?.id==='werewolf'||this.players.player2?.id==='werewolf') Wolf.render(this,Date.now());
     if(this.players.player1?.soulCast||this.players.player2?.soulCast)Yomi.render(this,Date.now());
     if(this.gameState.frost)Frost.render(this,Date.now(),false);
+    if (this.players.player1?.trinity || this.players.player2?.trinity) Chaos.render(this,Date.now());
     this.renderPlayers();
     if(this.gameState.frost)Frost.render(this,Date.now(),true);
     if (this.players.player1?.templeCast || this.players.player2?.templeCast) Temple.render(this,Date.now());
@@ -1507,7 +1509,7 @@
               player.id,
               player.facing,
               1,
-              (player.id === 'yomi' || player.id === 'werewolf' || player.id === 'venomscale' || player.id === 'monk') ? player : player.stephenForm
+              (player.id === 'chaos' || player.id === 'yomi' || player.id === 'werewolf' || player.id === 'venomscale' || player.id === 'monk') ? player : player.stephenForm
             );
           }
         }
@@ -1786,6 +1788,7 @@
     const persistentState = state;
     Object.assign(player, JSON.parse(JSON.stringify(template)));
     player.position = position; player.facing = facing; player.effects = effects; player.animation = animation;
+    if (player.id === 'chaos') Chaos.hand(player);
     if (player.id === 'venomscale') { player.coldSince = Date.now()+1100; this.gameState.acidPools ||= []; }
     player.fanForm = persistentState; player.originalCharacterId = 'fanxiangyu';
     delete player.fanNormalCooldown;
@@ -2790,6 +2793,7 @@
 
   renderProjectiles() {
     this.gameState.projectiles.forEach(projectile => {
+      if (projectile.type === 'chaosCard') return Chaos.projectile(this.ctx,projectile,Date.now());
       if (projectile.type === 'acidSpit') return VenomArt.spit(this.ctx,projectile,Date.now());
       if (projectile.type === 'stephenSteak') {
         SignatureSkills.thrown(this.ctx, projectile, Date.now());
@@ -9136,6 +9140,8 @@
       [SKILL_CODES.STEPHEN_GRILL]: 'stephenGrill',
       [SKILL_CODES.STEPHEN_SMOKE]: 'stephenBreath',
       [SKILL_CODES.STEPHEN_BREATH]: 'stephenBreath',
+      [SKILL_CODES.CHAOS_RETURN]: 'attack',
+      [SKILL_CODES.CHAOS_TRINITY]: 'attack',
       [SKILL_CODES.FROST_SEAL]: 'attack',
       [SKILL_CODES.GLACIAL_CLOCK]: 'attack',
       [SKILL_CODES.SOUL_HOOK]: 'attack',
@@ -9903,6 +9909,7 @@
     delete this.gameState.hell;
     this.players.player1 = JSON.parse(JSON.stringify(characters[char1Id]));
     this.players.player2 = JSON.parse(JSON.stringify(characters[char2Id]));
+    if(char1Id==='chaos'||char2Id==='chaos'||this.gameState.projectiles.some(q=>q.type==='chaosCard'))Chaos.reset(this);
     
     // ?湔??雿蔭?拇??游之?恍
     this.players.player1.position = { x: 150, y: 550 };
@@ -11235,6 +11242,7 @@
 
   // ?? ?蔭?
   resetGame() {
+    if(this.players.player1?.id==='chaos'||this.players.player2?.id==='chaos'||this.gameState.projectiles.some(q=>q.type==='chaosCard'))Chaos.reset(this);
     delete this.gameState.frost;
     delete this.gameState.hell;
     ['player1', 'player2'].forEach(side => {
@@ -11608,6 +11616,7 @@
     }
     
     // ?蝘駁?????
+    if (player.id==='chaos' && player.wingUntil>Date.now()) speed*=player.passive.haste;
     if (player.effects.speedBoost > Date.now()) {
       speed *= 1.2;
     }
@@ -12072,9 +12081,12 @@
     }
     
     // ? 撗拍敹?餌????
+    const card=player.id==='chaos'?Chaos.hand(player)[0]:null;
+    if(card==='blade')damage+=player.passive.bonus;
     const soulStrike=player.id==='yomi' && player.soulUntil>now;
     if(soulStrike)damage+=player.passive.bonus;
     const damageResult = this.dealDamage(opponent, damage, playerId, { isBasicAttack: true, ambush });
+    if(card && damageResult.damage>0)Chaos.play(this,player,card,now,true);
     if(player.id==='frost' && damageResult.damage>0 && !damageResult.formBroken && opponent.hp>0)Frost.basic(this,playerId,now);
     if(soulStrike && damageResult.damage>0)delete player.soulUntil;
 
@@ -12597,6 +12609,10 @@
     }
     
     switch (skill.code) {
+      case SKILL_CODES.CHAOS_RETURN:
+      case SKILL_CODES.CHAOS_TRINITY:
+        Chaos.cast(this,playerId,skill,now);
+        return;
       case SKILL_CODES.FROST_SEAL:
       case SKILL_CODES.GLACIAL_CLOCK:
         Frost.cast(this,playerId,skill,now);
@@ -14763,6 +14779,7 @@
     const now = Date.now();
     
     this.gameState.projectiles = this.gameState.projectiles.filter(projectile => {
+      if (projectile.type==='chaosCard') return Chaos.fly(this,projectile,now);
       if ((this.players.player1?.templeCast || this.players.player2?.templeCast) && Temple.block(this,projectile,now)) return false;
       if (projectile.type === 'acidSpit') return VenomScale.fly(this, projectile, now);
       projectile.x += projectile.direction * projectile.speed * 0.016;

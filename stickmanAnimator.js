@@ -55,6 +55,7 @@
     
     // 瘚晷憿銝駁?
     this.schoolColors = {
+      chaos:{primary:'#351d51',secondary:'#b32980',accent:'#79ffdd'},
       frost:{primary:'#294699',secondary:'#659bff',accent:'#bfffff'},
       yomi:{primary:'#42142a',secondary:'#ab163c',accent:'#ffb15e'},
       werewolf:{primary:'#242546',secondary:'#596ca4',accent:'#82faff'},

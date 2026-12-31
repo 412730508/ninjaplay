@@ -1,5 +1,6 @@
 // 技能代碼系統 - 每個技能都有唯一標識符
 const SKILL_CODES = {
+  CHAOS_RETURN:'CHS_001', CHAOS_TRINITY:'CHS_002',
   FROST_SEAL:'ICE_001', GLACIAL_CLOCK:'ICE_002',
   SOUL_HOOK:'YOM_001', HELL_GATE:'YOM_002',
   WOLF_POUNCE:'WLF_001', MOON_PACK:'WLF_002',
@@ -1028,6 +1029,21 @@ const characters = {
         moveSpeed: 364, scale: 1.4, range: 300, travel: 210, damage: 8, pin: 1000,
         bites: 3, biteDamage: 3, biteInterval: 250,
         description: '化為巨蜥 6 秒，前 1.5 秒霸體。再按一次發動掠食突襲，向前撲擊 300px，撞擊 8 點，壓制 1 秒並撕咬 3 次，每次 3 點。撲空也消耗機會。' }
+    }
+  },
+
+  chaos: {
+    id:'chaos',name:'亂序者',organization:'混沌庭',maxHp:98,hp:98,
+    moveSpeed:280,attackDamage:6,attackSpeed:720,isRanged:false,position:{x:100,y:300},facing:1,
+    passive:{name:'無序牌局',bonus:3,heal:3,haste:1.25,duration:1500,
+      description:'普攻命中打出手上的牌。紅刃追加 3 點傷害，綠心回復 3 HP，金翼加速 25% 持續 1.5 秒。三色各一次後重新洗牌，揮空保留。'},
+    skills:{
+      normal:{code:SKILL_CODES.CHAOS_RETURN,name:'折返飛牌',type:'迴旋投射',cooldown:8000,
+        range:320,speed:680,damage:7,back:5,linger:200,
+        description:'射出旋轉飛牌，去程造成 7 點傷害。飛至 320px 或場邊後停留 0.2 秒，再追向自己，回程造成 5 點。移動可調整收牌位置。'},
+      ultimate:{code:SKILL_CODES.CHAOS_TRINITY,name:'萬象洗牌',type:'變化範圍',cooldown:20000,
+        range:320,interval:1000,windup:650,damage:7,heart:160,gap:50,wing:280,
+        description:'另洗三張牌，每秒翻一張，預告 0.65 秒後發動。紅刃斬前方 320px，綠心震擊身邊 160px，金翼掃兩側 50～280px。每擊 7 點並觸發該牌效果，期間可自由移動。'}
     }
   },
 
