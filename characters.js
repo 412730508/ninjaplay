@@ -1,5 +1,6 @@
 // 技能代碼系統 - 每個技能都有唯一標識符
 const SKILL_CODES = {
+  FROST_SEAL:'ICE_001', GLACIAL_CLOCK:'ICE_002',
   SOUL_HOOK:'YOM_001', HELL_GATE:'YOM_002',
   WOLF_POUNCE:'WLF_001', MOON_PACK:'WLF_002',
   DRAGON_FIST: 'MNK_001', VACUUM_WAVE: 'MNK_002',
@@ -1027,6 +1028,21 @@ const characters = {
         moveSpeed: 364, scale: 1.4, range: 300, travel: 210, damage: 8, pin: 1000,
         bites: 3, biteDamage: 3, biteInterval: 250,
         description: '化為巨蜥 6 秒，前 1.5 秒霸體。再按一次發動掠食突襲，向前撲擊 300px，撞擊 8 點，壓制 1 秒並撕咬 3 次，每次 3 點。撲空也消耗機會。' }
+    }
+  },
+
+  frost: {
+    id:'frost',name:'霜刻忍者',organization:'霜月流',maxHp:95,hp:95,
+    moveSpeed:270,attackDamage:4,attackSpeed:700,isRanged:false,position:{x:100,y:300},facing:1,
+    passive:{name:'遲霜',delay:1200,damage:3,
+      description:'普攻先造成 4 點傷害，1.2 秒後霜晶爆裂，追加 3 點。每次命中獨立倒數。'},
+    skills:{
+      normal:{code:SKILL_CODES.FROST_SEAL,name:'冰脈刻印',type:'緩速／延遲爆裂',cooldown:8000,
+        range:300,travel:360,damage:3,delay:1600,burst:8,slow:0.65,freeze:800,
+        description:'向前送出 300px 冰脈，命中造成 3 點傷害並緩速 35%。1.6 秒後冰印碎裂，追加 8 點。倒數期間普攻命中，碎裂時再冰凍 0.8 秒。'},
+      ultimate:{code:SKILL_CODES.GLACIAL_CLOCK,name:'永冬時鐘',type:'範圍冰凍／延遲爆裂',cooldown:19000,
+        range:360,offset:180,radius:180,windup:1400,damage:4,freeze:1150,delay:1000,burst:15,
+        description:'在前方展開半徑 180px 的冰鐘。1.4 秒後對圈內敵人造成 4 點傷害並冰凍 1.15 秒。再過 1 秒，命中的敵人身上會引爆 15 點傷害。可在鐘響前離開。'}
     }
   },
 

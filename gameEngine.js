@@ -196,6 +196,7 @@
     this.updateEffects();
     
     // ?湔????
+    if (this.gameState.frost) Frost.update(this,Date.now());
     if (this.gameState.hell || this.players.player1?.soulCast || this.players.player2?.soulCast) Yomi.update(this,Date.now());
     if (this.players.player1?.id==='werewolf'||this.players.player2?.id==='werewolf') Wolf.update(this,Date.now());
     if (this.players.player1?.templeCast || this.players.player2?.templeCast) Temple.update(this,Date.now());
@@ -432,7 +433,9 @@
     // 皜脫??拙振
     if (this.players.player1?.id==='werewolf'||this.players.player2?.id==='werewolf') Wolf.render(this,Date.now());
     if(this.players.player1?.soulCast||this.players.player2?.soulCast)Yomi.render(this,Date.now());
+    if(this.gameState.frost)Frost.render(this,Date.now(),false);
     this.renderPlayers();
+    if(this.gameState.frost)Frost.render(this,Date.now(),true);
     if (this.players.player1?.templeCast || this.players.player2?.templeCast) Temple.render(this,Date.now());
     this.renderFanArgumentWaves();
     this.renderFanXiangyuTransitions();
@@ -2488,8 +2491,9 @@
     }
     
     if (player.effects.stunned > now) {
-      this.ctx.fillStyle = '#FFC107';
-      this.ctx.fillText('暈眩', x, effectY);
+      const frozen=this.gameState.frost?.some(a=>a.kind==='ice' && a.end>now && this.players[a.side]!==player);
+      this.ctx.fillStyle = frozen?'#90fbff':'#FFC107';
+      this.ctx.fillText(frozen?'冰凍':'暈眩', x, effectY);
       effectY -= 15;
     }
     
@@ -9132,6 +9136,8 @@
       [SKILL_CODES.STEPHEN_GRILL]: 'stephenGrill',
       [SKILL_CODES.STEPHEN_SMOKE]: 'stephenBreath',
       [SKILL_CODES.STEPHEN_BREATH]: 'stephenBreath',
+      [SKILL_CODES.FROST_SEAL]: 'attack',
+      [SKILL_CODES.GLACIAL_CLOCK]: 'attack',
       [SKILL_CODES.SOUL_HOOK]: 'attack',
       [SKILL_CODES.HELL_GATE]: 'attack',
       [SKILL_CODES.WOLF_POUNCE]: 'attack',
@@ -9893,6 +9899,7 @@
 
   // ? 靽桀儔嚗溶?撩憭梁? selectCharacters ?寞?
   selectCharacters(char1Id, char2Id, tournamentTalents = null) {
+    delete this.gameState.frost;
     delete this.gameState.hell;
     this.players.player1 = JSON.parse(JSON.stringify(characters[char1Id]));
     this.players.player2 = JSON.parse(JSON.stringify(characters[char2Id]));
@@ -11228,6 +11235,7 @@
 
   // ?? ?蔭?
   resetGame() {
+    delete this.gameState.frost;
     delete this.gameState.hell;
     ['player1', 'player2'].forEach(side => {
       const player = this.players[side];
@@ -12067,6 +12075,7 @@
     const soulStrike=player.id==='yomi' && player.soulUntil>now;
     if(soulStrike)damage+=player.passive.bonus;
     const damageResult = this.dealDamage(opponent, damage, playerId, { isBasicAttack: true, ambush });
+    if(player.id==='frost' && damageResult.damage>0 && !damageResult.formBroken && opponent.hp>0)Frost.basic(this,playerId,now);
     if(soulStrike && damageResult.damage>0)delete player.soulUntil;
 
     if (player.id==='werewolf' && damageResult.damage>0) Wolf.feed(this,player,opponent,now);
@@ -12588,6 +12597,10 @@
     }
     
     switch (skill.code) {
+      case SKILL_CODES.FROST_SEAL:
+      case SKILL_CODES.GLACIAL_CLOCK:
+        Frost.cast(this,playerId,skill,now);
+        return;
       case SKILL_CODES.SOUL_HOOK:
       case SKILL_CODES.HELL_GATE:
         Yomi.cast(player,skill,now);

@@ -1,5 +1,8 @@
 // Cached vector silhouettes and highlights, in local coordinates facing right.
 const CAST_ART = {
+  ICE: ['#3a56be','#bfffff',
+    ['rise','M-22 5L-12 -28L-3 -7L8 -44L14 -15L32 -28L24 5Z','M-9 0L-12 -22M2 0L8 -37M17 0L28 -22'],
+    ['pulse','M0 -43L13 -18L38 -20L25 0L38 20L11 19L0 43L-12 18L-38 20L-24 0L-38 -20L-11 -18Z','M0 -36V36M-31 -16L31 16M-31 16L31 -16']],
   YOM: ['#751337','#ff8745',
     ['rush','M-20 2L36 -3L30 -20Q74 -9 47 19L46 5Z','M-17 2L49 1L38 -11'],
     ['pulse','M-54 5L-36 -35L-31 -7L0 -22L31 -7L36 -35L54 5L0 22Z','M-36 -1L0 15L36 -1']],
