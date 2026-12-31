@@ -1785,9 +1785,10 @@
         
         function randomSelectBoth() {
             const charIds = Object.keys(characters);
-            const shuffled = charIds.slice().sort(() => Math.random() - 0.5);
-            const pick1 = shuffled[0];
-            const pick2 = shuffled[1];
+            if (charIds.length < 2) return;
+            // 只從本次抽選的名單移除第一位，讓第二位從剩餘角色等機率抽出。
+            const [pick1] = charIds.splice(Math.floor(Math.random() * charIds.length), 1);
+            const pick2 = charIds[Math.floor(Math.random() * charIds.length)];
 
             gameState.selectedCharacters.player1 = pick1;
             gameState.selectedCharacters.player2 = pick2;
