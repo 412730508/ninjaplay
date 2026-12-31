@@ -1,5 +1,11 @@
 // 技能代碼系統 - 每個技能都有唯一標識符
 const SKILL_CODES = {
+  RELIC_HOOK:'RLC_001',
+  RELIC_FLURRY:'RLC_002',
+  HOUR_PRISON:'HRS_001',
+  HOUR_REWIND:'HRS_002',
+  HIVE_NEEDLE:'HVE_001',
+  HIVE_HATCH:'HVE_002',
   SOUL_LAMP:'MSK_001', TAKE_FACE:'MSK_002',
   CHARM_KISS:'GEI_001', FAREWELL_FAN:'GEI_002',
   CHAOS_RETURN:'CHS_001', CHAOS_TRINITY:'CHS_002',
@@ -1034,6 +1040,126 @@ const characters = {
     }
   },
 
+  relic: {
+    "id": "relic",
+    "name": "拾厄",
+    "organization": "藏寶閣",
+    "maxHp": 99,
+    "hp": 99,
+    "attackDamage": 6,
+    "moveSpeed": 270,
+    "attackSpeed": 720,
+    "isRanged": false,
+    "position": {
+      "x": 100,
+      "y": 300
+    },
+    "facing": 1,
+    "passive": {
+      "name": "藏珍",
+      "description": "普攻命中可收取一枚魂錢，最多三枚。大招命中時消耗魂錢回復生命。"
+    },
+    "skills": {
+      "normal": {
+        "code": SKILL_CODES.RELIC_HOOK,
+        "name": "索命銅鉤",
+        "type": "六臂追擊",
+        "cooldown": 8000,
+        "range": 310,
+        "damage": 8,
+        "description": "向前擲鉤，造成 8 點傷害並將敵人拉近至 60px。霸體抵抗拉扯。"
+      },
+      "ultimate": {
+        "code": SKILL_CODES.RELIC_FLURRY,
+        "name": "六臂開庫",
+        "type": "奪寶回血",
+        "cooldown": 18000,
+        "range": 125,
+        "damage": 4,
+        "description": "六臂依序揮出，每擊 4 點，最多 24 點。首次命中消耗所有魂錢，每枚回復 3 HP。離開拳距可躲開後續連擊。"
+      }
+    }
+  },
+  hour: {
+    "id": "hour",
+    "name": "晷岩",
+    "organization": "流砂殿",
+    "maxHp": 109,
+    "hp": 109,
+    "attackDamage": 7,
+    "moveSpeed": 250,
+    "attackSpeed": 800,
+    "isRanged": false,
+    "position": {
+      "x": 100,
+      "y": 300
+    },
+    "facing": 1,
+    "passive": {
+      "name": "留影",
+      "description": "沙漏每 0.1 秒記錄位置與生命。腳邊的金色沙漏標記約 3 秒前的位置，供回溯使用。"
+    },
+    "skills": {
+      "normal": {
+        "code": SKILL_CODES.HOUR_PRISON,
+        "name": "砂時牢",
+        "type": "時間回溯",
+        "cooldown": 9000,
+        "range": 330,
+        "damage": 10,
+        "description": "鎖定前方 330px 內對手當下的位置，0.55 秒後砂柱升起，中心左右 64px 內造成 10 點傷害並暈眩 1.25 秒。"
+      },
+      "ultimate": {
+        "code": SKILL_CODES.HOUR_REWIND,
+        "name": "逆轉刻度",
+        "type": "延遲禁錮",
+        "cooldown": 21000,
+        "range": 145,
+        "damage": 12,
+        "description": "在原地留下震波，對 145px 內的對手造成 12 點傷害。回到約 3 秒前的位置，最多回復這段時間損失的 18 HP。禁移時只回復生命並釋放震波。"
+      }
+    }
+  },
+  hive: {
+    "id": "hive",
+    "name": "紫繭",
+    "organization": "蟲巢谷",
+    "maxHp": 92,
+    "hp": 92,
+    "attackDamage": 6,
+    "moveSpeed": 285,
+    "attackSpeed": 680,
+    "isRanged": false,
+    "position": {
+      "x": 100,
+      "y": 300
+    },
+    "facing": 1,
+    "passive": {
+      "name": "寄生",
+      "description": "普攻造成傷害時附著一枚蟲卵，最多三枚。再次寄生刷新 6 秒持續時間。"
+    },
+    "skills": {
+      "normal": {
+        "code": SKILL_CODES.HIVE_NEEDLE,
+        "name": "翅針",
+        "type": "寄生疊卵",
+        "cooldown": 7000,
+        "range": 380,
+        "damage": 8,
+        "description": "放出飛蟲直刺前方，造成 8 點傷害並附著兩枚蟲卵，持續 6 秒。"
+      },
+      "ultimate": {
+        "code": SKILL_CODES.HIVE_HATCH,
+        "name": "破繭夜宴",
+        "type": "孵化追擊",
+        "cooldown": 18000,
+        "range": 360,
+        "damage": 12,
+        "description": "指揮蟲群襲擊 360px 內的對手，造成 12 點傷害。消耗所有蟲卵，每枚孵化一隻追咬的蟲，間隔 0.35 秒，額外造成 4 點傷害。"
+      }
+    }
+  },
   mask: {
     id:'mask',name:'借面師',organization:'百相樓',maxHp:96,hp:96,
     moveSpeed:270,attackDamage:6,attackSpeed:750,isRanged:false,position:{x:100,y:300},facing:1,

@@ -3,7 +3,7 @@ const Masks=(()=>{
   const other=side=>side==='player1'?'player2':'player1';
   const jade='#66ffda',ink='#221936',ivory='#fff5d7';
   const echoes={
-    suijin:'水幕反守',ranger:'精靈反守',gladiator:'鬥士反守',
+    hive:'翅針・強刺',suijin:'水幕反守',ranger:'精靈反守',gladiator:'鬥士反守',
     stephen:'魂宴',werewolf:'狼牙突',taijutsu:'鐵山靠',kage:'黑刃突',
     scorpion:'叛軍魂矢',puppeteer:'傀儡魂矢',yanghong:'咖啡魂矢',
     fanxiangyu:'據理力爭・一式',mask:'雙魄引魂燈'

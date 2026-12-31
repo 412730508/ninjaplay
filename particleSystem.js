@@ -1,5 +1,8 @@
 // Cached vector silhouettes and highlights, in local coordinates facing right.
 const CAST_ART = {
+  RLC: ["#944264","#ffbd50",["rush","M-7 1Q13 25 26 -9L22 9Q6 24 -7 1Z","M-6 0L14 0"],["cut","M-12 2L15 -20L8 0L28 -8L8 15Z","M0 -8L10 7"]],
+  HRS: ["#30618a","#ffca60",["rush","M-16 8L-4 -21L8 8L18 -15L25 8Z","M-6 0L14 0"],["cut","M-12 -18H18L-10 18H18Z","M0 -8L10 7"]],
+  HVE: ["#8544b3","#c7ff63",["rush","M-18 -2L9 -8L32 1L8 7Z","M-6 0L14 0"],["cut","M0 0Q-23 -35 19 -8L7 0Q30 23 0 11Z","M0 -8L10 7"]],
   MSK: ['#443072','#67ffdb',
     ['rush','M-8 -16Q18 -10 22 -17Q24 5 8 16Q-6 12 -8 -16Z','M-4 -6L4 -2M11 -2L19 -7'],
     ['cut','M-9 -18Q16 15 43 -22Q30 22 5 9Z','M-9 -11Q12 28 40 -9']],

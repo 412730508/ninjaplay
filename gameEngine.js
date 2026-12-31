@@ -198,6 +198,7 @@
     // ?湔????
     if (this.players.player1?.charm || this.players.player2?.charm || this.players.player1?.farewell || this.players.player2?.farewell) Geisha.update(this,Date.now());
     if (this.players.player1?.trinity || this.players.player2?.trinity) Chaos.update(this,Date.now());
+    if(this.trioActive()) Trio.update(this,Date.now());
     if(this.players.player1?.maskForm||this.players.player2?.maskForm) Masks.update(this,Date.now());
     if (this.gameState.frost) Frost.update(this,Date.now());
     if (this.gameState.hell || this.players.player1?.soulCast || this.players.player2?.soulCast) Yomi.update(this,Date.now());
@@ -439,6 +440,7 @@
     if(this.gameState.frost)Frost.render(this,Date.now(),false);
     if (this.players.player1?.trinity || this.players.player2?.trinity) Chaos.render(this,Date.now());
     this.renderPlayers();
+    if(this.trioActive()) Trio.render(this,Date.now());
     if(this.players.player1?.id==='mask'||this.players.player2?.id==='mask') Masks.render(this,Date.now());
     if (this.players.player1?.charm || this.players.player2?.charm || this.players.player1?.farewell || this.players.player2?.farewell) Geisha.render(this,Date.now());
     if(this.gameState.frost)Frost.render(this,Date.now(),true);
@@ -2800,6 +2802,7 @@
 
   renderProjectiles() {
     this.gameState.projectiles.forEach(projectile => {
+      if(projectile.type==='trioShot')return Trio.shot(this.ctx,projectile,Date.now());
       if (projectile.type==='soulLamp') return Masks.lamp(this.ctx,projectile,Date.now());
       if (projectile.type==='charmKiss') return Geisha.kiss(this.ctx,projectile,Date.now());
       if (projectile.type === 'chaosCard') return Chaos.projectile(this.ctx,projectile,Date.now());
@@ -9150,6 +9153,12 @@
       [SKILL_CODES.STEPHEN_GRILL]: 'stephenGrill',
       [SKILL_CODES.STEPHEN_SMOKE]: 'stephenBreath',
       [SKILL_CODES.STEPHEN_BREATH]: 'stephenBreath',
+      [SKILL_CODES.RELIC_HOOK]: 'attack',
+      [SKILL_CODES.RELIC_FLURRY]: 'attack',
+      [SKILL_CODES.HOUR_PRISON]: 'attack',
+      [SKILL_CODES.HOUR_REWIND]: 'attack',
+      [SKILL_CODES.HIVE_NEEDLE]: 'attack',
+      [SKILL_CODES.HIVE_HATCH]: 'attack',
       [SKILL_CODES.SOUL_LAMP]: 'attack',
       [SKILL_CODES.TAKE_FACE]: 'attack',
       [SKILL_CODES.CHARM_KISS]: 'attack',
@@ -9921,7 +9930,7 @@
   selectCharacters(char1Id, char2Id, tournamentTalents = null) {
     delete this.gameState.frost;
     delete this.gameState.hell;
-    this.gameState.projectiles=this.gameState.projectiles.filter(q=>q.type!=='charmKiss'&&q.type!=='soulLamp');
+    this.gameState.projectiles=this.gameState.projectiles.filter(q=>q.type!=='charmKiss'&&q.type!=='soulLamp'&&q.type!=='trioShot');
     this.players.player1 = JSON.parse(JSON.stringify(characters[char1Id]));
     this.players.player2 = JSON.parse(JSON.stringify(characters[char2Id]));
     if(char1Id==='chaos'||char2Id==='chaos'||this.gameState.projectiles.some(q=>q.type==='chaosCard'))Chaos.reset(this);
@@ -11263,7 +11272,7 @@
 
   // ?? ?蔭?
   resetGame() {
-    this.gameState.projectiles=this.gameState.projectiles.filter(q=>q.type!=='charmKiss'&&q.type!=='soulLamp');
+    this.gameState.projectiles=this.gameState.projectiles.filter(q=>q.type!=='charmKiss'&&q.type!=='soulLamp'&&q.type!=='trioShot');
     if(this.players.player1?.id==='chaos'||this.players.player2?.id==='chaos'||this.gameState.projectiles.some(q=>q.type==='chaosCard'))Chaos.reset(this);
     delete this.gameState.frost;
     delete this.gameState.hell;
@@ -11272,6 +11281,7 @@
       if (player?.fanForm?.baseSnapshot) this.endFanXiangyuForm(side, 'reset');
       else if (player?.fanForm) delete player.fanForm;
       if (player) {
+        delete player.trio;
         delete player.maskForm; delete player.wisps;
         delete player.charmHeld;delete player.charm; delete player.farewell; delete player.kissAt; delete player.fanAt;
         delete player.soulCast; delete player.soulUntil;
@@ -12131,6 +12141,7 @@
     const soulStrike=player.id==='yomi' && player.soulUntil>now;
     if(soulStrike)damage+=player.passive.bonus;
     const damageResult = this.dealDamage(opponent, damage, playerId, { isBasicAttack: true, ambush });
+    if(damageResult.damage>0&&(player.id==='relic'||player.id==='hive'))Trio.collect(player,now);
     if(player.id==='mask'&&damageResult.damage>0)player.wisps=Math.min(2,(player.wisps||0)+1);
     if(card && damageResult.damage>0)Chaos.play(this,player,card,now,true);
     if(player.id==='frost' && damageResult.damage>0 && !damageResult.formBroken && opponent.hp>0)Frost.basic(this,playerId,now);
@@ -12656,6 +12667,13 @@
     }
     
     switch (skill.code) {
+      case SKILL_CODES.RELIC_HOOK:
+      case SKILL_CODES.RELIC_FLURRY:
+      case SKILL_CODES.HOUR_PRISON:
+      case SKILL_CODES.HOUR_REWIND:
+      case SKILL_CODES.HIVE_NEEDLE:
+      case SKILL_CODES.HIVE_HATCH:
+        Trio.cast(this,playerId,skill,now);return;
       case SKILL_CODES.SOUL_LAMP:
       case SKILL_CODES.TAKE_FACE:
         Masks.cast(this,playerId,skill,now);
@@ -14830,9 +14848,14 @@
     this.gameState.effects.push(effect);
   }
 
+  trioActive(){
+    const {player1:a,player2:b}=this.players;
+    return a?.trio || b?.trio || a?.id==='hour' || b?.id==='hour';
+  }
+
   advanceSingleShot(q,now){
     const g=this,v=g.players[q.side==='player1'?'player2':'player1'],s=q.skill;
-    if(q.owner.hp<=0||(q.owner.id!=='geisha'&&q.owner.id!=='mask'))return false;
+    if(q.owner.hp<=0||q.owner!==g.players[q.side]||(q.type==='trioShot'?q.owner.id!==q.sourceId:q.owner.id!=='geisha'&&q.owner.id!=='mask'))return false;
     const end=Math.max(80,Math.min(g.canvasWidth-80,q.startX+q.direction*Math.min(s.range,(now-q.startTime)*s.speed/1000)));
     const from=q.x,n=Math.max(1,Math.ceil(Math.abs(end-from)/9));
     for(let i=1;i<=n;i++){
@@ -14845,6 +14868,7 @@
       if(v.hp>0&&!v.yangSwallowedBy&&Math.abs(v.position.y-q.y)<72&&
          v.position.x>=Math.min(prev,q.x)&&v.position.x<=Math.max(prev,q.x)){
         const r=g.dealDamage(v,s.damage,q.side,{basicVisual:true});
+        if(q.type==='trioShot'&&r.damage&&!r.blocked&&!r.formBroken&&v.hp>0)Trio.hit(this,q,v,now);
         if(q.type==='charmKiss'&&r.damage&&!r.blocked&&!r.formBroken&&v.hp>0&&!(v.effects.superArmor>now))Geisha.charm(g,q.side,v,s,now);
         return false;
       }
@@ -14856,6 +14880,7 @@
     const now = Date.now();
     
     this.gameState.projectiles = this.gameState.projectiles.filter(projectile => {
+      if(projectile.type==='trioShot')return this.advanceSingleShot(projectile,now);
       if (projectile.type==='soulLamp'||projectile.type==='charmKiss') return this.advanceSingleShot(projectile,now);
       if (projectile.type==='chaosCard') return Chaos.fly(this,projectile,now);
       if ((this.players.player1?.templeCast || this.players.player2?.templeCast) && Temple.block(this,projectile,now)) return false;

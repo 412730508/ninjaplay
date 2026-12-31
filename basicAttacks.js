@@ -2,6 +2,9 @@
 // Only static outlines are cached. All motion comes from the existing combat clock.
 const BasicAttacks = (() => {
   const colors = {
+    relic:["#231433","#ffbd50"],
+    hour:["#152d43","#ffca60"],
+    hive:["#211739","#c7ff63"],
     mask:['#442872','#73ffdb'],
     geisha:['#9f194c','#ffafc8'],
     chaos:['#532171','#ff5b97'],
@@ -124,6 +127,13 @@ const BasicAttacks = (() => {
       c.restore();
     }
     switch(id) {
+      case 'relic':
+        for(let i=-1;i<2;i++){c.save();c.translate(0,i*19);c.rotate(i*.13);paint(c,'M5 0L61 -7L76 0L61 7Z',hue,ink,2);c.restore()}break;
+      case 'hour':
+        ring(c,55,0,20,34,t*2,ink,6);ring(c,55,0,20,34,t*2,hue,3);
+        paint(c,'M13 6L52 -22L74 -8L50 24Z',hue,ink,2);break;
+      case 'hive':
+        paint(c,'M8 -42Q67 -47 79 8L63 -9Q48 -35 8 -42ZM7 42Q67 47 79 -8L63 9Q48 35 7 42Z',hue,ink,2);break;
       case 'mask':
         c.rotate(-.75+t*1.5);
         paint(c,'M6 -39Q99 -12 34 45Q75 -11 6 -39Z',hue,ink,2);

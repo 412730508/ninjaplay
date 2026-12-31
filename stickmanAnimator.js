@@ -55,6 +55,9 @@
     
     // 瘚晷憿銝駁?
     this.schoolColors = {
+      relic:{"primary":"#231433","secondary":"#944264","accent":"#ffbd50"},
+      hour:{"primary":"#152d43","secondary":"#30618a","accent":"#ffca60"},
+      hive:{"primary":"#211739","secondary":"#8544b3","accent":"#c7ff63"},
       mask:{primary:'#211933',secondary:'#544483',accent:'#56edc7'},
       geisha:{primary:'#64172d',secondary:'#dc3b64',accent:'#ffceb8'},
       chaos:{primary:'#351d51',secondary:'#b32980',accent:'#79ffdd'},

@@ -2,6 +2,9 @@
 // Paths contain only fixed silhouettes. Poses and cloth movement use transforms.
 const FighterArt = (() => {
   const palettes={
+    relic:["#231433","#944264","#ffbd50","#81f1ed"],
+    hour:["#152d43","#30618a","#ffca60","#fff1bd"],
+    hive:["#211739","#8544b3","#c7ff63","#ffabed"],
     mask:['#211933','#544483','#56edc7','#fff3d3'],
     geisha:['#471332','#b32654','#ffbe72','#ffefdb'],
     chaos:['#28163e','#9e2877','#6fffdb','#fff0c9'],
@@ -47,8 +50,8 @@ const FighterArt = (() => {
   function draw(c,x,y,f,id,face,scale,form,animator) {
     const [dark,mid,light,hair]=palettes[id],now=Date.now();
     const sway=Math.sin(now*.004+x*.008),flutter=Math.sin(now*.007);
-    const heavy=['gladiator','doton','forgefire','beastmaster','werewolf'].includes(id);
-    const robe=['mask','geisha','chaos','frost','yomi','adjudicator','shamisen','rei','puppeteer','suijin','warlock'].includes(id);
+    const heavy=['hour','gladiator','doton','forgefire','beastmaster','werewolf'].includes(id);
+    const robe=['relic','mask','geisha','chaos','frost','yomi','adjudicator','shamisen','rei','puppeteer','suijin','warlock'].includes(id);
     const civilian=['stephen','yanghong','fanxiangyu'].includes(id);
     const fist=['taijutsu','raijin','azure_disciple','beastmaster','werewolf'].includes(id);
     const idle=animator.animations.idle.includes(f);
@@ -74,6 +77,28 @@ const FighterArt = (() => {
         P('M4 -3Q-43 8 -58 -25L-57 -16L-70 -28Q-67 -5 -52 3L-60 2Q-38 25 -4 10Z',mid);
         P('M-47 -10L-58 -25L-57 -16L-70 -28Q-67 -5 -52 3L-60 2L-42 12L-46 4L-34 6Z',hair);
         end();
+      }
+      if(id==='relic'){
+        for(const side of [-1,1])for(const up of [-1,1]){
+          tilt(6,10+up*8,up*.11*sway);
+          c.scale(side,up);
+          L('M0 0L26 4L39 24',ink,12);L('M0 0L26 4L39 24',mid,8);
+          D(26,4,5,light);D(39,24,7,dark);gem(39,24,5,hair);
+          L('M32 20L40 15',light,3);end();
+        }
+      }
+      if(id==='hive'){
+        for(const k of [-1,1]){
+          tilt(6,9,k*.22+.13*Math.sin(now/87));c.scale(k,1);
+          P('M0 0Q18 -48 50 -39Q48 -9 0 0Z','#dd92ffad');
+          L('M0 0L45 -36M22 -17L41 -15M30 -24L32 -36',hair,1.6);
+          P('M0 2L34 0L43 19L32 39L36 19L27 8Z',mid);
+          L('M38 15L32 39',light,2);end();
+        }
+      }
+      if(id==='hour'){
+        D(4,-22,27,dark);D(4,-22,24,mid,light);
+        for(let i=0;i<12;i++){tilt(4,-22,i*Math.PI/6+now/4000);L('M0 -19V-25',light,2.5);end()}
       }
       if(id==='geisha'){
         tilt(-8,15,.1*sway);
@@ -219,6 +244,18 @@ const FighterArt = (() => {
         if(fist)L('M-9 -16L0 -12L9 -16',silver,2);
       }
       switch(id){
+        case 'relic':
+          P('M-13 -20L13 -12L19 23L5 17L-6 28L-16 16Z',mid);
+          L('M-13 -13L13 -6M-12 9L14 17',light,3);
+          for(let j=-1;j<=1;j++)D(j*9,j*2-3,4,light);break;
+        case 'hour':
+          P('M-14 -33L14 -33L0 -19L12 -6H-12L0 -19Z',light);
+          gem(0,-19,5,mid);L('M-14 3L0 12L14 3',hair,4);break;
+        case 'hive':
+          for(let j=0;j<3;j++){
+            tilt(0,j*11-25);P('M-12 -8L0 -2L12 -8L9 2L0 9L-9 2Z',mid);
+            L('M-7 0L0 5L7 0',light,2);end();
+          }break;
         case 'mask':
           P('M-12 -22L12 -20L19 23L8 17L0 32L-8 18L-22 25Z',mid);
           P('M-10 -22L11 -19L-7 17L-17 24L-10 1Z',dark);
@@ -340,6 +377,31 @@ const FighterArt = (() => {
         L('M-14 -4V9',light);
         Geisha.flower(c,-14,-10,7);Geisha.flower(c,-20,-4,4,.4);
         D(-14,10,2,mid);end();return;
+      }
+      if(id==='relic'){
+        P('M-18 3L-22 -20L-9 -15L0 -27L9 -16L22 -20L17 7L1 20Z',mid,ink,1.3);
+        P('M-14 -6L0 -11L17 -6L13 8L2 16L-12 8Z',dark,ink,1.3);
+        P('M-19 -16L0 -13L20 -16L16 -9L0 -6L-16 -9Z',light,ink,1.3);
+        P('M-10 -3L-1 0L-4 4L-9 2ZM5 0L14 -4L12 2L7 4Z',hair,ink,1.3);
+        P('M-8 7L2 9L12 6L5 18L-3 17Z',light,ink,1.3);
+        P('M-4 -14L0 -20L5 -14L0 -8Z',hair,ink,1.3);
+        end();return;
+      }
+      if(id==='hour'){
+        P('M-19 -12L-8 -21L11 -20L20 -10L16 10L5 19L-10 14L-18 4Z',mid,ink,1.3);
+        P('M-18 -10L-4 -5L19 -11L16 2L2 8L-15 2Z',dark,ink,1.3);
+        P('M-16 -5L1 -2L17 -7L12 0L2 3L-11 0Z',hair,ink,1.3);
+        P('M-13 -20L-1 -7L14 -20L6 -20L0 -15L-6 -21Z',light,ink,1.3);
+        P('M-6 6L3 9L13 5L8 15L1 19Z',light,ink,1.3);
+        end();return;
+      }
+      if(id==='hive'){
+        P('M-17 -31L-6 -14L8 -14L19 -31L16 -10L21 0L10 12L0 20L-17 8L-21 -9Z',mid,ink,1.3);
+        P('M-16 -7L-1 -3L15 -9L14 6L2 16L-12 6Z',dark,ink,1.3);
+        P('M-14 -4L-1 1L-4 8L-11 5ZM6 0L14 -6L13 4L7 7Z',light,ink,1.3);
+        P('M-10 -17L0 -23L10 -16L2 -1Z',hair,ink,1.3);
+        P('M-14 6L-4 9L1 21L-10 14ZM14 5L7 9L3 20L13 12Z',light,ink,1.3);
+        end();return;
       }
       if(id==='mask'){
         P('M-20 12Q-23 -17 -8 -24L4 -19L15 -14L19 15L-4 22Z',dark);
@@ -495,6 +557,12 @@ const FighterArt = (() => {
           Chaos.held(c,form,now);break;
         case 'geisha':
           Geisha.fan(c,form,now);break;
+        case 'relic':
+          L('M0 0L9 -21',ink,8);L('M0 0L9 -21',light,4);P('M7 -17L3 -31L14 -40L11 -30L21 -25L30 -32L25 -19Z',light);break;
+        case 'hour':
+          P('M-10 -14L5 -18L15 -8L13 7L0 11L-12 5Z',mid);gem(3,-5,8);break;
+        case 'hive':
+          P('M-4 0L3 -17L28 -27L11 -11L5 3Z',light);break;
         case 'mask':
           Masks.face(c,0,-10,.64,now);break;
         case 'rei':case 'warlock':

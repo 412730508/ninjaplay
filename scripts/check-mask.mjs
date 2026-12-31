@@ -4,7 +4,7 @@ import vm from 'node:vm';
 let clock=100000;
 const vmGame=vm.createContext({console,Date: class extends Date {static now(){return clock;}},
  requestAnimationFrame(){},setTimeout(){},clearTimeout(){},setInterval(){},clearInterval(){}});
-for(const name of ['characters','balance','talents','particleSystem','geisha','chaos','yomi','frost','venomScale','monk','werewolf','mask','gameEngine']){
+for(const name of ['characters','balance','talents','particleSystem','geisha','chaos','yomi','frost','venomScale','monk','werewolf','trio','mask','gameEngine']){
  vm.runInContext(readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8'),vmGame);
 }
 const {NinjaGame}=vm.runInContext('({NinjaGame})',vmGame);
