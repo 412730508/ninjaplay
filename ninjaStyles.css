@@ -3862,3 +3862,26 @@ body:has(#tournamentScreen:not(.hidden)) .ninja-title::after { display: none; }
   #tournamentScreen .tournament-roster { grid-auto-rows: 64px; gap: 4px; }
   #tournamentScreen .tournament-footer { display: none; }
 }
+
+/* Keep all 25 portraits accessible with either keyboard or mouse. */
+@media (min-width: 1081px) and (min-height: 600px) {
+  #characterSelect .roster-grid {
+    grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+    grid-template-rows: repeat(5,minmax(0,1fr)) !important;
+    gap: clamp(3px, .7vh, 9px) !important;
+  }
+}
+
+@media (min-width: 1081px) and (min-height: 600px) {
+  #characterSelect .roster-grid .character-card,
+  #characterSelect .roster-grid .character-card.has-portrait.selected {
+    padding: 2px !important;
+    container-type: size;
+  }
+  #characterSelect .roster-grid .character-icon-block,
+  #characterSelect .roster-grid .character-card.has-portrait.selected .character-icon-block {
+    width: min(76px, 98cqh) !important;
+    height: min(76px, 98cqh) !important;
+    border-radius: min(13px, 18cqh) !important;
+  }
+}

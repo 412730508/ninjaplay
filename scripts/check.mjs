@@ -315,6 +315,7 @@ try {
   engineContext.Path2D = class {};
   vm.runInContext(readFileSync(resolve(root, 'signatureSkills.js'), 'utf8'), engineContext);
   vm.runInContext(readFileSync(resolve(root, 'characters.js'), 'utf8'), engineContext);
+  vm.runInContext(readFileSync(resolve(root, 'venomScale.js'), 'utf8'), engineContext);
   vm.runInContext(engineSource, engineContext);
   const NinjaGame = vm.runInContext('NinjaGame', engineContext);
 

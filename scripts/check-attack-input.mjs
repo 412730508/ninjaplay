@@ -9,7 +9,7 @@ const context = vm.createContext({
   console, window: events, document: events, Date: class extends Date { static now() { return now; } },
   setInterval: () => 1, clearInterval() {}, setTimeout: () => 1, clearTimeout() {}
 });
-for (const name of ['characters', 'balance', 'talents', 'particleSystem', 'gameEngine']) {
+for (const name of ['characters', 'balance', 'talents', 'particleSystem', 'venomScale', 'gameEngine']) {
   vm.runInContext(readFileSync(new URL('../' + name + '.js', import.meta.url), 'utf8'), context);
 }
 const { NinjaGame, characters } = vm.runInContext('({NinjaGame, characters})', context);

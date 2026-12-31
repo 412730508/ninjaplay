@@ -19,7 +19,7 @@
     -->
     
     <!-- 🔍 SEO元標籤 -->
-    <meta name="description" content="火柴人魔法亂鬥 - 23 名忍者的雙人對戰遊戲，支援一般對戰、CPU 對戰與道場鬥技盃。">
+    <meta name="description" content="火柴人魔法亂鬥 - 25 名忍者的雙人對戰遊戲，支援一般對戰、CPU 對戰與道場鬥技盃。">
     <meta name="keywords" content="火柴人,魔法,亂鬥,忍者,格鬥遊戲,線上遊戲,免費遊戲,雙人對戰,stickman,ninja,battle,game">
     <meta name="author" content="火柴人魔法亂鬥開發團隊">
     <meta name="robots" content="index, follow">
@@ -27,7 +27,7 @@
     
     <!-- 🔍 Open Graph (社群分享) -->
     <meta property="og:title" content="火柴人魔法亂鬥 - 免費線上忍者格鬥遊戲">
-    <meta property="og:description" content="23 名忍者、獨立技能與道場鬥技盃選秀賽制，即開即玩。">
+    <meta property="og:description" content="25 名忍者、獨立技能與道場鬥技盃選秀賽制，即開即玩。">
     <meta property="og:type" content="game">
     <meta property="og:url" content="https://412730508.github.io/ninjaplay/">
     <meta property="og:site_name" content="火柴人魔法亂鬥">
@@ -36,7 +36,7 @@
     <!-- 🔍 Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="火柴人魔法亂鬥 - 免費線上忍者格鬥遊戲">
-    <meta name="twitter:description" content="23 名忍者，各具獨特技能；支援本機雙人與道場鬥技盃。">
+    <meta name="twitter:description" content="25 名忍者，各具獨特技能；支援本機雙人與道場鬥技盃。">
     
     <!-- 🔍 結構化數據 (JSON-LD) -->
     <script type="application/ld+json">
@@ -45,7 +45,7 @@
       "@type": "Game",
       "name": "火柴人魔法亂鬥",
       "alternateName": "Stickman Magic Battle",
-      "description": "免費線上忍者格鬥遊戲，23 名忍者各具獨特技能，支援雙人對戰與錦標賽賽制",
+      "description": "免費線上忍者格鬥遊戲，25 名忍者各具獨特技能，支援雙人對戰與錦標賽賽制",
       "genre": ["格鬥遊戲", "動作遊戲", "忍者遊戲"],
       "gamePlatform": ["網頁瀏覽器", "PC", "手機"],
       "applicationCategory": "Game",
@@ -64,7 +64,7 @@
     </script>
     
     <link rel="preload" as="image" href="assets/emerald-prairie.webp">
-    <link rel="stylesheet" href="ninjaStyles.css?v=hidden-screen-fix-1">
+    <link rel="stylesheet" href="ninjaStyles.css?v=scale-1">
     
     <!-- 🔍 Canonical URL -->
     <link rel="canonical" href="https://412730508.github.io/ninjaplay/">
@@ -364,18 +364,20 @@
         <p>關鍵字：火柴人遊戲、魔法格鬥、忍者對戰、線上遊戲</p>
     </footer>
 
-    <script src="characters.js?v=nov-20-range-shamisen-1"></script>
+    <script src="venomScale.js?v=scale-1"></script>
+    <script src="venomArt.js?v=scale-1"></script>
+    <script src="characters.js?v=scale-1"></script>
     <script src="balance.js?v=nov-20-skill-tuning-1"></script>
-    <script src="talents.js?v=nov-05-balance-035-1"></script>
-    <script src="particleSystem.js?v=jade-1"></script>
+    <script src="talents.js?v=scale-1"></script>
+    <script src="particleSystem.js?v=scale-1"></script>
     <script src="rangerEffects.js?v=grove-1"></script>
     <script src="signatureSkills.js?v=jade-1"></script>
-    <script src="sustainedEffects.js?v=jade-1"></script>
+    <script src="sustainedEffects.js?v=scale-1"></script>
     <script src="mapSystem.js?v=grove-1"></script>
-    <script src="stickmanAnimator.js?v=nov-06-fan-update-1"></script>
-    <script src="basicAttacks.js?v=strike-1"></script>
-    <script src="gameEngine.js?v=input-1"></script>
-    <script src="aiController.js?v=oct-27-kage-cpu-1"></script>
+    <script src="stickmanAnimator.js?v=scale-1"></script>
+    <script src="basicAttacks.js?v=scale-1"></script>
+    <script src="gameEngine.js?v=scale-1"></script>
+    <script src="aiController.js?v=scale-1"></script>
     <script>
         // 全局遊戲引擎實例
         let game = null;
@@ -981,6 +983,7 @@
             ranger: 'nature',
             warlock: 'blood',
             ronin: 'blade',
+            venomscale: 'beast',
             beastmaster: 'beast',
             scorpion: 'venom',
             adjudicator: 'justice',
@@ -1006,6 +1009,7 @@
             ranger: { normal: '🔮', ultimate: '👻' },
             warlock: { normal: '🩸', ultimate: '💀' },
             ronin: { normal: '⚔️', ultimate: '🌀' },
+            venomscale: { normal: '🧪', ultimate: '🦎' },
             beastmaster: { normal: '🐙', ultimate: '🪨' },
             scorpion: { normal: '🦂', ultimate: '⛓️' },
             adjudicator: { normal: '⚖️', ultimate: '🔨' },
@@ -1031,6 +1035,7 @@
             ranger: '🏹',
             warlock: '🩸',
             ronin: '⚔️',
+            venomscale: '🦎',
             beastmaster: '🐙',
             scorpion: '🦂',
             adjudicator: '⚖️',
@@ -1060,6 +1065,7 @@
             warlock: 'assets/portraits/blood_pact.png',
             ronin: 'assets/portraits/ronin.png',
             fanxiangyu: 'assets/portraits/fanxiangyu.png',
+            venomscale: 'assets/portraits/venomscale.svg',
             beastmaster: 'assets/portraits/beastmaster.png',
             scorpion: 'assets/portraits/scorpion.png',
             adjudicator: 'assets/portraits/adjudicator.png',
@@ -1086,6 +1092,7 @@
             ranger: { primary: '遠距消耗', secondary: '風箏游擊' },
             warlock: { primary: '遠距消耗', secondary: '吸血續戰' },
             ronin: { primary: '決鬥反制', secondary: '居合刺殺' },
+            venomscale: { primary: '隱形伏擊', secondary: '腐蝕壓制' },
             beastmaster: { primary: '變身壓制', secondary: '抓取控場' },
             scorpion: { primary: '召喚設局', secondary: '持續控場' },
             adjudicator: { primary: '決鬥反制', secondary: '領域壓制' },
@@ -2278,6 +2285,10 @@
             grid.innerHTML = '';
             
             const skillDescriptions = {
+                [SKILL_CODES.ACID_SPIT]: { description: characters.venomscale.skills.normal.description,
+                    effects: ['射程 250px','直擊 6 點','腐蝕 1 × 5','易傷 20%','酸池半徑 60px'] },
+                [SKILL_CODES.ANCIENT_PREDATOR]: { description: characters.venomscale.skills.ultimate.description,
+                    effects: ['移速 36.4','普攻 9 點／550ms','體型 140%','完整突襲 17 點','每次變身限一次'] },
                 [SKILL_CODES.WIND_DASH]: {
                     description: '風之力量加持，瞬間向前位移並獲得短暫無敵狀態，穿越敵人時造成3點傷害。',
                     effects: ['位移120px', '穿越傷害3', '無敵0.6秒']

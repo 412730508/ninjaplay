@@ -1,5 +1,7 @@
 // 技能代碼系統 - 每個技能都有唯一標識符
 const SKILL_CODES = {
+  ACID_SPIT: 'VSC_001',
+  ANCIENT_PREDATOR: 'VSC_002',
   // 風影忍者技能代碼
   WIND_DASH: 'WND_001',      // 疾風閃 💨
   WIND_SLASH: 'WND_002',     // 旋風斬 🌀
@@ -1001,6 +1003,27 @@ const characters = {
         wave2: { maxRadius: 200, slowMultiplier: 0.4, damage: 10 },
         wave3: { maxRadius: 800, damage: 15, knockupVy: -15 }
       }
+    }
+  },
+
+  venomscale: {
+    id: 'venomscale', name: '毒鱗忍者', organization: '御獸',
+    maxHp: 85, hp: 85, moveSpeed: 280, attackDamage: 7, attackSpeed: 650,
+    position: {x:100,y:300}, facing: 1, isRanged: false,
+    passive: {
+      name: '冷血獵手', delay: 3000, period: 1000, reveal: 150, critical: 2,
+      description: '3 秒未攻擊、施放技能或受傷即隱形，移動不影響。每秒顯形 0.15 秒，首爪暴擊 14 點。揮空解除隱形，變身期間暫停。'
+    },
+    skills: {
+      normal: { code: SKILL_CODES.ACID_SPIT, name: '酸液噴吐', type: '投射／腐蝕',
+        cooldown: 7000, range: 250, speed: 560, damage: 6, tick: 1000, dot: 1,
+        vulnerable: 1.2, duration: 5000, radius: 60, poolDuration: 3000,
+        description: '向前噴酸造成 6 點傷害，腐蝕 5 秒，每秒 1 點，其他傷害提高 20%。落地酸池持續 3 秒，與腐蝕不重複扣血。' },
+      ultimate: { code: SKILL_CODES.ANCIENT_PREDATOR, name: '遠古掠食者', type: '變身／二段突襲',
+        cooldown: 15000, duration: 6000, armor: 1500, attackDamage: 9, attackSpeed: 550,
+        moveSpeed: 364, scale: 1.4, range: 300, travel: 210, damage: 8, pin: 1000,
+        bites: 3, biteDamage: 3, biteInterval: 250,
+        description: '化為巨蜥 6 秒，前 1.5 秒霸體。再按一次發動掠食突襲，向前撲擊 300px，撞擊 8 點，壓制 1 秒並撕咬 3 次，每次 3 點。撲空也消耗機會。' }
     }
   },
 

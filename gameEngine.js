@@ -186,6 +186,7 @@
     }
 
     this.updateFanXiangyuForms(deltaTime);
+    if (this.gameState.acidPools) VenomScale.update(this,Date.now());
 
     if (this.aiController) {
       this.aiController.update(deltaTime);
@@ -393,6 +394,7 @@
     ['player1', 'player2'].forEach(playerId => {
       const player = this.players[playerId];
       const armor = player?.effects?.tournamentArmor || 0;
+      if (player?.id === 'venomscale' && VenomScale.hidden(player,Date.now())) return;
       if (armor <= 0) return;
       ctx.save();
       ctx.strokeStyle = '#76f58b'; ctx.lineWidth = 3; ctx.shadowColor = '#3cff69'; ctx.shadowBlur = 15;
@@ -419,6 +421,9 @@
     // 皜脫??嚗??
     this.renderBackground();
     this.renderStephenZones();
+    for (const pool of this.gameState.acidPools || []) {
+      VenomArt.pool(this.ctx, pool, Date.now(), particleSystem.maxParticles > 44);
+    }
     
     // 皜脫??拙振
     this.renderPlayers();
@@ -490,6 +495,12 @@
     
     // ?? 皜脫???瘠D?脣漲璇?
     this.renderSkillCooldowns();
+    if (!this.gameState.winner) {
+      for (const side of ['player1','player2']) {
+        const p = this.players[side];
+        if (p?.id === 'venomscale' && !p.fanForm) VenomArt.status(this.ctx,p,side,this.canvasWidth,Date.now());
+      }
+    }
     
     // ?Ｗ儔?⊿??
     if (this.gameState.cameraShake.active) {
@@ -507,6 +518,7 @@
   startCountdown(duration = 3000) {
     this.clearBattleInput();
     this.gameState.countdown = { startedAt: Date.now(), duration, goDuration: 700 };
+    for (const p of Object.values(this.players)) if (p?.id === 'venomscale') p.coldSince = Date.now()+duration;
   }
 
   isCountdownBeforeGo(now = Date.now()) {
@@ -550,6 +562,7 @@
 
   getCombatPalette(characterId) {
     const palettes = {
+      venomscale: ['#81ed42','#07573c','#e2ff91'],
       fujin: ['#7FEFFF', '#0099CC', '#E7FFFF'],
       katon: ['#FF7043', '#D84315', '#FFE0B2'],
       forgefire: ['#FFB000', '#FF4D00', '#FFE08A'],
@@ -1306,6 +1319,7 @@
   renderPlayers() {
     Object.values(this.players).forEach((player, index) => {
       if (!player || player.yangSwallowedBy) return;
+      if (player.id === 'venomscale' && !this.gameState.winner && VenomScale.hidden(player, Date.now())) return;
       if (player.fanForm && ['ascending', 'descending'].includes(player.fanForm.phase)) return;
       if (player.id === 'stephen' && player.stephenSmokeInvisibleUntil > Date.now()) return;
       
@@ -1449,6 +1463,12 @@
           // ?? ???嚗??脖???
           let knockupOffsetY = 0;
           const now = Date.now();
+          if (player.pinnedUntil > now) {
+            const x = player.position.x, y = player.position.y + 32;
+            this.ctx.translate(x,y);
+            this.ctx.rotate(-player.facing * 1.38);
+            this.ctx.translate(-x, -player.position.y);
+          }
           if (player._knockupAnim && now < player._knockupAnim.startTime + player._knockupAnim.duration) {
             const progress = (now - player._knockupAnim.startTime) / player._knockupAnim.duration;
             knockupOffsetY = -Math.sin(progress * Math.PI) * 60; // ?蝺???0px
@@ -1476,7 +1496,7 @@
               player.id,
               player.facing,
               1,
-              player.stephenForm
+              player.id === 'venomscale' ? player : player.stephenForm
             );
           }
         }
@@ -1580,6 +1600,7 @@
       
       // 皜脫??????
       this.renderPlayerEffects(player, player.position.x, player.position.y);
+      if (player.effects.corrosion) VenomArt.mark(this.ctx,player,Date.now());
     });
 
     // ??? ? 皜脫????+ ?亙??? + ?? ???
@@ -1754,6 +1775,7 @@
     const persistentState = state;
     Object.assign(player, JSON.parse(JSON.stringify(template)));
     player.position = position; player.facing = facing; player.effects = effects; player.animation = animation;
+    if (player.id === 'venomscale') { player.coldSince = Date.now()+1100; this.gameState.acidPools ||= []; }
     player.fanForm = persistentState; player.originalCharacterId = 'fanxiangyu';
     delete player.fanNormalCooldown;
     player.hp = Math.max(1, Math.ceil(template.maxHp * 0.2));
@@ -1799,7 +1821,7 @@
     const now = Date.now();
     return (player.effects?.casting || 0) > now || (player.effects?.chainCasting || 0) > now ||
       (player.spiritChargeStart || 0) > 0 || !!player.gladiatorLeap || !!player.yangUltimate ||
-      !!player.stephenUltimate || !!player._throwInterval || !!player.isExecuting;
+      !!player.stephenUltimate || !!player._throwInterval || !!player.isExecuting || !!player.hunt || !!player.predator;
   }
 
   recoverBrokenFanForms() {
@@ -2233,6 +2255,7 @@
     this.ctx.strokeStyle = '#000';
     this.ctx.lineWidth = 2;
     
+    if (player.pinnedUntil > now) y -= 46;
     const healthText = `${player.hp}/${player.maxHp}`;
     this.ctx.strokeText(healthText, x, y - 120);
     this.ctx.fillText(healthText, x, y - 120);
@@ -2755,6 +2778,7 @@
 
   renderProjectiles() {
     this.gameState.projectiles.forEach(projectile => {
+      if (projectile.type === 'acidSpit') return VenomArt.spit(this.ctx,projectile,Date.now());
       if (projectile.type === 'stephenSteak') {
         SignatureSkills.thrown(this.ctx, projectile, Date.now());
       } else if (projectile.type === 'venomdart') {
@@ -3039,6 +3063,7 @@
   // ? ?啣?嚗???脣?撅祇???
   getCharacterColors(characterId) {
     const colorSchemes = {
+      venomscale: ['#14543e','#80ef37','#ffd326','#52d68a'],
       fujin: ['#87CEEB', '#00BFFF', '#1E90FF', '#FFFFFF'],      // 憸?- ?蝟?
       katon: ['#FF4500', '#FF6347', '#FFD700', '#FFA500'],     // ??- 璈??頂
       suijin: ['#00CED1', '#4682B4', '#87CEEB', '#E0FFFF'],    // 瘞?- ??蝟?
@@ -6937,10 +6962,10 @@
           this.damageEnemyPuppetInArea(hazardSide, hazard.x, target.position.y,
             hazard.width / 2, hazard.damagePerTick);
           if (inRange) {
-            const hazardDamage = target.id === 'beastmaster' && target.isGolem
+            let hazardDamage = target.id === 'beastmaster' && target.isGolem
               ? Math.max(1, Math.round(hazard.damagePerTick * (1 - (target.skills.ultimate.golemDamageReduction ?? 0.4))))
               : hazard.damagePerTick;
-            target.hp = Math.max(0, target.hp - hazardDamage);
+            hazardDamage = this.applyDirectHpLoss(target, hazardDamage);
             this.addDamageNumber(target.position.x, target.position.y - 10, hazardDamage, 'skill');
             this.addVisualEffect(
               target.position.x,
@@ -7202,6 +7227,7 @@
 
       ctx.save();
 
+      if (chain.enemy.id === 'venomscale' && VenomScale.hidden(chain.enemy,now)) { ctx.restore(); return; }
       const enemyX = chain.enemy.position.x;
       const enemyY = chain.enemy.position.y;
       const scorpionX = chain.scorpion.position.x;
@@ -8976,6 +9002,7 @@
     this.updateSkillCooldown('p2Defend', this.cooldowns.player2.defend, 2000, now); // ?儭??脩戌2蝘D
     for (const [side, prefix] of [['player1', 'p1'], ['player2', 'p2']]) {
       const player = this.players[side];
+      if (player?.predator && !player.predator.spent && player.predator.end > now) this.showFanSkillStatus(prefix+'Ultimate','突襲');
       if (player?.id === 'fanxiangyu' && player.fanNormalRecast?.expiresAt >= now) this.showFanSkillStatus(`${prefix}Normal`, '二段');
       if (player?.fanForm) {
         const form = player.fanForm;
@@ -8988,8 +9015,8 @@
   showFanSkillStatus(elementId, label) {
     const element = document.getElementById(elementId);
     if (!element) return;
-    element.classList.toggle('ready', label === '二段');
-    element.classList.toggle('on-cooldown', label !== '二段');
+    element.classList.toggle('ready', label === '二段' || label === '突襲');
+    element.classList.toggle('on-cooldown', label !== '二段' && label !== '突襲');
     const time = element.querySelector('.cooldown-time') || document.createElement('div');
     time.className = 'cooldown-time';
     time.textContent = label;
@@ -9097,6 +9124,8 @@
       [SKILL_CODES.STEPHEN_GRILL]: 'stephenGrill',
       [SKILL_CODES.STEPHEN_SMOKE]: 'stephenBreath',
       [SKILL_CODES.STEPHEN_BREATH]: 'stephenBreath',
+      [SKILL_CODES.ACID_SPIT]: 'attack',
+      [SKILL_CODES.ANCIENT_PREDATOR]: 'idle',
       [SKILL_CODES.YANGHONG_COFFEE]: 'coffeePour',
       [SKILL_CODES.YANGHONG_TONGUE]: 'tongueLash',
       [SKILL_CODES.GLADIATOR_WILL]: 'gladiatorWill',
@@ -9810,6 +9839,10 @@
     if (has('lingering_rhythm')) player.passive.fourthHitSlowDuration = 1200;
     if (has('burning_up')) player.moveSpeed = 280;
     if (has('third_slash')) player.passive.thirdStrikeRangeBonus = 120;
+    if (has('acid_reach')) normal.range = 280;
+    if (has('acid_basin')) normal.radius = 75;
+    if (has('scale_armor')) ultimate.armor = 1750;
+    if (has('scale_stride')) ultimate.range = 330;
     if (has('wide_grill')) ultimate.radius = 160;
     if (has('long_breath')) player.forms.smoke.ultimate.range = 340;
     if (has('extra_bite')) normal.heal = 9;
@@ -9996,6 +10029,7 @@
       }
     }
     this.gameState.yangHongCoins = [];
+    if (char1Id === 'venomscale' || char2Id === 'venomscale' || this.gameState.acidPools) VenomScale.reset(this,Date.now());
   }
 
   initializeStephenState(player) {
@@ -10650,7 +10684,7 @@
   }
 
   canYangHongCapture(target) {
-    if (!target || target.hp <= 0 || target.isExecuting) return false;
+    if (!target || target.hp <= 0 || target.isExecuting || (target.predator && target.effects.superArmor > Date.now())) return false;
     const now = Date.now();
     if ((target.effects?.invulnerable || 0) <= now) return true;
 
@@ -11025,6 +11059,7 @@
 
   getCollisionScale(player) {
     if (!player) return 1;
+    if (player.predator) return player.skills.ultimate.scale;
     if (player.id === 'beastmaster' && player.isGolem) {
       return player.golemScale || 2.5;
     }
@@ -11184,6 +11219,7 @@
       }
       if (player?.id === 'fanxiangyu') { player.fanInsight = 0; delete player.fanNormalRecast; delete player.fanNormalCooldown; }
     });
+    if (this.gameState.acidPools) VenomScale.reset(this,Date.now());
     // ?蔭????
     this.gameState.winner = null;
     this.gameState.victoryAnimation = null;
@@ -11507,6 +11543,8 @@
 
   movePlayer(playerId, direction) {
     const player = this.players[playerId];
+    if (player?.hunt || player?.pinnedUntil > Date.now()) return;
+    if (player?.predator) VenomScale.revert(player,Date.now());
     if (!player || player.yangSwallowedBy || player.effects.stunned > Date.now() || player.effects.casting > Date.now() || player.effects.rooted > Date.now() || player.stephenChargeStart || player.stephenEatingUntil > Date.now() || this.isPlayerDefending(playerId)) return;
     if (player.fanForm && ['ascending', 'descending', 'landing', 'finishing'].includes(player.fanForm.phase)) return;
     
@@ -11590,6 +11628,7 @@
     }
     if (player.gladiatorLeap) return;
     player.position.x += direction * speed * 0.016;
+    if (player.id === 'venomscale') player.strideAt = Date.now();
     player.facing = direction;
     
     // ?湔??瑼Ｘ?拇??啁??
@@ -11623,6 +11662,8 @@
     const now = Date.now();
     const player = this.players[playerId];
     const opponent = this.players[playerId === 'player1' ? 'player2' : 'player1'];
+    if (player?.hunt || player?.pinnedUntil > now) return false;
+    if (player?.predator) VenomScale.revert(player,now);
 
     if (player?.id === 'gladiator' && player.gladiatorBerserkUntil && player.gladiatorBerserkUntil <= now) {
       player.gladiatorBerserkUntil = 0;
@@ -11645,6 +11686,8 @@
     if (now - this.cooldowns[playerId].attack < this.attackInterval(playerId, now)) return false;
     
     this.cooldowns[playerId].attack = now;
+    const ambush = player.id === 'venomscale' && VenomScale.claw(player,now);
+    const basicDamage = ambush ? player.attackDamage * player.passive.critical : player.attackDamage;
     
     // ?剜?餅??嚗?瘙箄蝙?典?撅祆?瑽????恬?
     this.playAnimation(
@@ -11668,6 +11711,7 @@
     const reach = ['stephen', 'yanghong', 'fanxiangyu'].includes(player.id)
       ? (player.id === 'stephen' ? player.attackRange || 55 : 75) : this.getMeleeRange(player);
     if (swing) {
+      swing.ambush = ambush;
       swing.reach = player.id === 'shamisen' ? player.attackRange || 200 : reach;
       swing.smoke = player.stephenForm === 'smoke';
       swing.empowered = player.effects.empoweredShot > now;
@@ -11820,7 +11864,7 @@
       return;
     }
     // ?? Check melee attack vs enemy minions (independent of opponent distance)
-    this.checkMeleeHitMinions(player, playerId, player.attackDamage);
+    this.checkMeleeHitMinions(player, playerId, basicDamage);
     
     // ???潮銋?嚗遛?餃??暸?餅?嚗?00px撠?嚗???鳴?
     if (player.id === 'azure_disciple') {
@@ -11945,7 +11989,7 @@
       return;
     }
     
-    let damage = player.attackDamage;
+    let damage = basicDamage;
 
     if (player.id === 'gladiator' && player.gladiatorArenaBuffUntil > now) {
       damage += player.gladiatorArenaAttackBonus || 0;
@@ -11985,7 +12029,7 @@
     }
     
     // ? 撗拍敹?餌????
-    const damageResult = this.dealDamage(opponent, damage, playerId, { isBasicAttack: true });
+    const damageResult = this.dealDamage(opponent, damage, playerId, { isBasicAttack: true, ambush });
 
     if (damageResult.hit && player.talentFallingPetals && !this.isAdjudicatorMobilityLocked(playerId, now)) {
       const stepDirection = opponent.position.x >= player.position.x ? 1 : -1;
@@ -12134,6 +12178,7 @@
     const now = Date.now();
     const player = this.players[playerId];
     const defendState = this.gameState.defending[playerId];
+    if (player?.hunt || player?.pinnedUntil > now) return;
     
     if (!player || player.yangSwallowedBy || player.yangUltimate) return;
     
@@ -12280,6 +12325,7 @@
     if (!player || player.hp <= 0 || player.yangSwallowedBy || player.yangUltimate || player.effects.stunned > now || player.effects.silenced > now || player.effects.chainDisabled > now || this.isPlayerDefending(playerId)) return;
     if (player.fanForm && ['ascending', 'descending', 'landing'].includes(player.fanForm.phase)) return;
     if (player.fanForm?.phase === 'finishing' && !(skillType === 'ultimate' && player.id === 'fujin' && player.windSlashRecastUntil > now)) return;
+    if (player.pinnedUntil > now) return;
     if (player.id === 'fanxiangyu' && skillType === 'ultimate') {
       if (!player.fanForm) this.startFanXiangyuSelection(playerId);
       else if (player.fanForm.phase === 'selecting') this.lockFanXiangyuForm(playerId, player.fanForm.candidates[player.fanForm.index]);
@@ -12313,6 +12359,14 @@
 
     const selectedSkill = player.skills?.[skillType];
     if (!selectedSkill) return;
+    if (player.hunt) return;
+    if (player.predator) {
+      VenomScale.revert(player,now);
+      if (skillType === 'ultimate' && player.predator) {
+        VenomScale.leap(this,playerId,now);
+        return;
+      }
+    }
 
     if (skillType === 'ultimate' && player.fanForm && player.fanForm.phase === 'transformed') {
       const form = player.fanForm;
@@ -12493,6 +12547,12 @@
     }
     
     switch (skill.code) {
+      case SKILL_CODES.ACID_SPIT:
+        VenomScale.spit(this, playerId, skill, now);
+        break;
+      case SKILL_CODES.ANCIENT_PREDATOR:
+        VenomScale.transform(player, skill, now);
+        break;
       case SKILL_CODES.FAN_XIANGYU_NORMAL: {
         this.playAnimation(player, 'attack');
         const dx = opponent ? opponent.position.x - player.position.x : Infinity;
@@ -14637,6 +14697,7 @@
     const now = Date.now();
     
     this.gameState.projectiles = this.gameState.projectiles.filter(projectile => {
+      if (projectile.type === 'acidSpit') return VenomScale.fly(this, projectile, now);
       projectile.x += projectile.direction * projectile.speed * 0.016;
       
       // ? ?怎?憌??寞?
@@ -15106,12 +15167,26 @@
   }
 
   // ? 靽桀儔嚗??渡? dealDamageWithResult ?寞?
+  // Legacy damage paths already apply their own mitigation and hit reactions.
+  applyDirectHpLoss(target, damage, floor = 0) {
+    const now = Date.now();
+    const mark = target.effects?.corrosion;
+    if (mark?.until > now) damage = Math.round(damage * mark.skill.vulnerable);
+    const before = target.hp;
+    target.hp = Math.max(floor, before - damage);
+    if (target.id === 'venomscale' && target.hp < before) target.coldSince = now;
+    return damage;
+  }
+
   dealDamageWithResult(target, damage, source, options = {}) {
     const now = Date.now();
     let result = { hit: false, blocked: false, immune: false };
     
     if (!target || target.hp <= 0) {
       return result;
+    }
+    if (!options.acidTick && target.effects.corrosion?.until > now) {
+      damage *= target.effects.corrosion.skill.vulnerable;
     }
     if (target.yangSwallowedBy || this.getAttackerFromSource(source)?.yangSwallowedBy) {
       result.immune = true;
@@ -15128,7 +15203,7 @@
         target.effects.casting = 0;
       }
 
-      const counterDamage = target.skills?.normal?.counterDamage || 18;
+      let counterDamage = target.skills?.normal?.counterDamage || 18;
       const counterKnockback = target.skills?.normal?.counterKnockback || 150;
       const silenceDuration = target.skills?.normal?.counterSilenceDuration || 1500;
 
@@ -15143,7 +15218,7 @@
         this.addVisualEffect(target.position.x, target.position.y - 25, 'justice_speed', '⚖️');
       }
 
-      parryAttacker.hp = Math.max(0, parryAttacker.hp - counterDamage);
+      counterDamage = this.applyDirectHpLoss(parryAttacker, counterDamage);
       this.addDamageNumber(parryAttacker.position.x, parryAttacker.position.y - 20, counterDamage, 'skill');
       this.addVisualEffect(parryAttacker.position.x, parryAttacker.position.y - 25, 'adjudicator_counter', '⚖️');
       this.gameState.effects.push({
@@ -15311,7 +15386,7 @@
     }
     
     // ? 擃?敹擃???(20%)
-    if (!options.trueDamage && target.effects.superArmor > now) {
+    if (!options.trueDamage && target.effects.superArmor > now && !target.predator) {
       const originalDamage = damage;
       damage = Math.max(1, damage - Math.round(damage * 0.2));
       if (damage < originalDamage) {
@@ -15329,10 +15404,10 @@
       const reflectAttacker = this.getAttackerFromSource(source);
       if (reflectAttacker && reflectAttacker !== target) {
         const targetSkill = target.skills?.normal;
-        const reflectDmg = targetSkill?.purple?.reflectDamage || 3;
+        let reflectDmg = targetSkill?.purple?.reflectDamage || 3;
         const reflectStun = targetSkill?.purple?.reflectStun || 400;
         
-        reflectAttacker.hp = Math.max(0, reflectAttacker.hp - reflectDmg);
+        reflectDmg = this.applyDirectHpLoss(reflectAttacker, reflectDmg);
         this.addDamageNumber(reflectAttacker.position.x, reflectAttacker.position.y, reflectDmg, 'skill');
         target.effects.rangerReflection = {
           at: now, x: reflectAttacker.position.x, y: reflectAttacker.position.y
@@ -15403,6 +15478,7 @@
     const targetHpBeforeDamage = target.hp;
     target.hp = Math.max(0, target.hp - damage);
     result.damage = Math.max(0, targetHpBeforeDamage - target.hp);
+    if (result.damage > 0 && target.id === 'venomscale') target.coldSince = now;
     
     // ? ???蝟餌絞
     const comboAttackerId = target === this.players.player1 ? 'player2' : 'player1';
@@ -15441,10 +15517,10 @@
         const targetRef = target;
         setTimeout(() => {
           if (gameRef.gameState.winner) return;
-          const effectiveSnowballDamage = targetRef.id === 'beastmaster' && targetRef.isGolem
+          let effectiveSnowballDamage = targetRef.id === 'beastmaster' && targetRef.isGolem
             ? Math.max(1, Math.round(snowDmg * (1 - (targetRef.skills.ultimate.golemDamageReduction ?? 0.4))))
             : snowDmg;
-          targetRef.hp = Math.max(0, targetRef.hp - effectiveSnowballDamage);
+          effectiveSnowballDamage = gameRef.applyDirectHpLoss(targetRef, effectiveSnowballDamage);
           gameRef.addDamageNumber(targetRef.position.x, targetRef.position.y, effectiveSnowballDamage, 'skill');
           gameRef.gameState.effects.push({ type: 'frost_break', x: targetRef.position.x,
             y: targetRef.position.y - 20, startTime: Date.now(), duration: 300 });
@@ -15472,7 +15548,7 @@
     this.triggerHitFlash(target);
     
     // ? ?萄遣憓撥?賭葉?寞?
-    const isBasicVisual = options.isBasicAttack || options.basicVisual;
+    const isBasicVisual = options.isBasicAttack || options.basicVisual || options.acidTick;
     const isCritical = damage >= 15;
     if (!isBasicVisual && typeof particleSystem !== 'undefined' && particleSystem && particleSystem.createEnhancedHitEffect) {
       particleSystem.createEnhancedHitEffect(target.position.x, target.position.y, damage, isCritical);
@@ -15489,11 +15565,11 @@
     
     // ?寞??瑕拿憿?憿舐內?詨?
     let damageType = 'normal';
-    if (damage >= 15) damageType = 'critical'; // 憭批摰喟??湔?
+    if (damage >= 15 || options.ambush) damageType = 'critical'; // 憭批摰喟??湔?
     if (source && source.type === 'skill') damageType = 'skill';
     
     this.addDamageNumber(target.position.x, target.position.y, damage, damageType);
-    if (attacker && attacker !== target) {
+    if (!options.acidTick && attacker && attacker !== target) {
       const kind = isBasicVisual ? 'basicHit' : 'impact';
       const impact = this.spawnCombatFlourish(kind, attacker, target, damage >= 15 ? 1.45 : damage >= 10 ? 1.15 : 0.9);
       if (impact && kind === 'basicHit') impact.duration = 195;
@@ -15940,7 +16016,7 @@
     
     // ?瑕拿嚗?雿???7暺?瘥?0.2蝘?1暺??擃?4暺?
     const extraTicks = Math.floor((chargeTime - minCharge) / (skill.tickInterval || 200));
-    const judgmentDamage = (skill.baseDamage || 7) + extraTicks;
+    let judgmentDamage = (skill.baseDamage || 7) + extraTicks;
     
     // 皜?????
     if (player.spiritChargeTimer) {
@@ -15953,7 +16029,7 @@
     const distance = Math.abs(player.position.x - opponent.position.x);
     
     if (distance <= skill.range) {
-      opponent.hp = Math.max(1, opponent.hp - judgmentDamage);
+      judgmentDamage = this.applyDirectHpLoss(opponent, judgmentDamage, 1);
       this.addDamageNumber(opponent.position.x, opponent.position.y, judgmentDamage, 'skill');
       
       let healAmount = skill.baseHeal + Math.floor(judgmentDamage * skill.healPercent);
@@ -16087,6 +16163,8 @@
     
     Object.values(this.players).forEach(player => {
       if (!player) return;
+      const linked = player.effects.bloodTether?.target || player.effects.bloodCurseTether?.target;
+      if (linked?.id === 'venomscale' && VenomScale.hidden(linked,now)) return;
       
       // 擙株??琿? - 蝝啁蝺?
       if (player.effects.bloodTether) {
@@ -16165,10 +16243,10 @@
              player.effects.burnTickTime <= now && player.effects.burnTickTime <= player.effects.burning) {
         const burnDamage = 1;
         player.effects.burnTickTime += 1000;
-        const effectiveBurn = player.isGolem
+        let effectiveBurn = player.isGolem
           ? Math.max(1, Math.round(burnDamage * (1 - (player.skills.ultimate.golemDamageReduction ?? 0.4))))
           : burnDamage;
-        player.hp = Math.max(0, player.hp - effectiveBurn);
+        effectiveBurn = this.applyDirectHpLoss(player, effectiveBurn);
 
         this.addDamageNumber(player.position.x, player.position.y, effectiveBurn);
         this.addVisualEffect(player.position.x, player.position.y, 'burn_tick', '🔥');
@@ -16183,10 +16261,10 @@
       // ?? ??瘥?DoT?瑕拿
       if (player.effects.poisonStacks > 0 && player.effects.poisonDotEnd > now && player.effects.poisonTickTime <= now) {
         const poisonDmg = player.effects.poisonStacks; // 瘥惜1暺?蝘?
-        const effectivePoison = player.isGolem
+        let effectivePoison = player.isGolem
           ? Math.max(1, Math.round(poisonDmg * (1 - (player.skills.ultimate.golemDamageReduction ?? 0.4))))
           : poisonDmg;
-        player.hp = Math.max(0, player.hp - effectivePoison);
+        effectivePoison = this.applyDirectHpLoss(player, effectivePoison);
         player.effects.poisonTickTime = now + 1000;
 
         this.addDamageNumber(player.position.x, player.position.y, effectivePoison);
@@ -16214,7 +16292,7 @@
       }
 
       // 皜????
-      const nonTimestampEffects = ['tideImpactAt', 'rangerReflection', 'poisonStacks', 'rangerPassiveCount', 'snowballCharges', 'fearDirection', 'fearStartX', 'lightningGuardFlatDR', 'talismanState', 'bloodShield', 'yangHongShield', 'yangHongShieldUntil', 'bloodTether', 'bloodCurseTether', 'slowMultiplier', 'waterShieldSpeedPercent', 'talentMoveMultiplier', 'talentFixedSpeedValue', 'talentAttackRangeBonus', 'afterglowDamageReduction', 'beatEchoHits', 'beatEchoSpeed']; // ??甈?銝???喉?銝?冽???頛???
+      const nonTimestampEffects = ['corrosion', 'tideImpactAt', 'rangerReflection', 'poisonStacks', 'rangerPassiveCount', 'snowballCharges', 'fearDirection', 'fearStartX', 'lightningGuardFlatDR', 'talismanState', 'bloodShield', 'yangHongShield', 'yangHongShieldUntil', 'bloodTether', 'bloodCurseTether', 'slowMultiplier', 'waterShieldSpeedPercent', 'talentMoveMultiplier', 'talentFixedSpeedValue', 'talentAttackRangeBonus', 'afterglowDamageReduction', 'beatEchoHits', 'beatEchoSpeed']; // ??甈?銝???喉?銝?冽???頛???
       Object.keys(player.effects).forEach(effect => {
         if (nonTimestampEffects.includes(effect)) return;
         if (player.effects[effect] < now && player.effects[effect] > 0) {

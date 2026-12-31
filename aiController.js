@@ -538,6 +538,9 @@ class AIController {
   }
 
   isSkillReady(skillType) {
+    if (this.aiCharacter?.predator && skillType === 'ultimate') {
+      return !this.aiCharacter.predator.spent && !this.aiCharacter.hunt;
+    }
     const skill = this.aiCharacter?.skills?.[skillType];
     if (!skill) {
       return false;

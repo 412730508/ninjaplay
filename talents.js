@@ -1,6 +1,10 @@
 // 道場鬥技盃專用：每一戰開始前，出場角色各選一張主選與次選。
 // 這個資料只描述卡牌與效果鍵；實際效果由 NinjaGame 的 tournament talent hooks 執行。
 const TOURNAMENT_TALENTS = {
+  venomscale: {
+    primary: [['acid_reach','長吻','酸液噴吐射程提高至 280px。'],['acid_basin','蝕沼','酸池半徑提高至 75px。']],
+    secondary: [['scale_armor','硬鱗','變身霸體延長至 1.75 秒。'],['scale_stride','疾掠','掠食突襲距離提高至 330px。']]
+  },
   fujin: { primary: [['wind_veil', '留風', '疾風閃開啟後隱形 1 秒。'], ['wind_borrow', '借風', '旋風斬二段拉回後，暈眩敵人 2 秒。']], secondary: [['light_step', '輕足', '任一主動技能結束後，移速 +8%，持續 0.8 秒；只刷新時間。'], ['wind_unload', '卸勁', '疾風閃結束後 0.6 秒內，跑速變為 35。']] },
   katon: { primary: [['scorched_dash', '焦土衝刺', '爆炎衝刺留下 150px 火痕 1.5 秒；命中火痕者受 2 傷害、緩速 40% 0.8 秒。'], ['spreading_fireball', '擴燃火球', '火球術命中時也施加烈焰印記。']], secondary: [['long_burning_mark', '長燃印記', '烈焰印記持續時間由 6 秒改為 7 秒。'], ['backfire_step', '反焰步', '火球成功命中時，向反方向滑退 135px。']] },
   forgefire: { primary: [['furnace_spin', '爐心旋斬', '烈火旋斬範圍由 130px 提高至 190px。'], ['wide_blade_path', '寬刃焚道', '炎神巨刃燃燒路徑長度改為 500px，持續 5 秒。']], secondary: [['spark_step', '火星踏步', '第三下普攻命中後移速 +10%，持續 0.75 秒。'], ['heavy_blade_anchor', '重刃定身', '炎神巨刃蓄力期間，受到的擊退距離 -60%。']] },

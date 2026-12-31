@@ -2,7 +2,7 @@
 const SustainedEffects = (() => {
   const clamp = n => Math.max(0, Math.min(1, n));
   const hidden = (p, now) => !p || p.hp <= 0 || p.yangSwallowedBy ||
-    p.stephenSmokeInvisibleUntil > now || p.effects.stealthActive > now ||
+    (p.id === 'venomscale' && VenomScale.hidden(p,now)) || p.stephenSmokeInvisibleUntil > now || p.effects.stealthActive > now ||
     p.effects.invisible > now || ['ascending', 'descending'].includes(p.fanForm?.phase);
 
   function stroke(ctx, color, width, x, y, endX, endY) {
