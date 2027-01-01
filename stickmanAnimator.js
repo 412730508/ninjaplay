@@ -3114,6 +3114,25 @@
   }
 
   // ? 靽桀儔嚗炎?亙??急?血???
+  // Sample the authored poses by elapsed time. A dropped frame must not delay recovery.
+  basicPose(frames, elapsed, duration, ranged) {
+    const t=Math.max(0,elapsed/duration);
+    if(t>=1)return this.animations.idle[0];
+    // Arrows leave on input. Start at release and spend the remaining time drawing back.
+    const phase=ranged ? .55+.45*t : t<.32 ? t*.55/.32 : .55+(t-.32)*.45/.68;
+    const pos=phase*(frames.length-1), i=Math.floor(pos), u=pos-i;
+    const a=frames[i], b=frames[Math.min(i+1,frames.length-1)];
+    const weight=Math.min(1,t/(ranged ? .09 : .15),(1-t)/.3);
+    const pose={swingWeight:weight};
+    for(const part of ['body','head','leftArm','rightArm','leftLeg','rightLeg']){
+      const from=a[part],to=b[part];
+      if(!from||!to)continue;
+      const joint=pose[part]={};
+      for(const key in from)joint[key]=(from[key]+((to[key]??from[key])-from[key])*u)*weight;
+    }
+    return pose;
+  }
+
   isAnimationComplete(player, animationName) {
     if (!player || !player.animation) return false;
     
@@ -3156,6 +3175,7 @@
   // ? ?啣?嚗?蝵桀敺??
   resetToIdle(player) {
     if (player && player.animation) {
+      delete player.animation.basic;
       player.animation.current = 'idle';
       player.animation.frame = 0;
     }

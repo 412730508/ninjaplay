@@ -1409,9 +1409,11 @@
           animationFrames = stickmanAnimator.animations[animation.current] || stickmanAnimator.animations.idle;
         }
         
+        const basic=animation.basic;
+        const pose=basic && stickmanAnimator.basicPose(animationFrames,now-basic.start,basic.duration,player.isRanged);
         const currentFrame = player.charm?.moving
           ? stickmanAnimator.animations.walk[Math.floor(Date.now()/85)%stickmanAnimator.animations.walk.length]
-          : animationFrames[Math.floor(animation.frame) % animationFrames.length];
+          : pose || animationFrames[Math.floor(animation.frame) % animationFrames.length];
         
         const isBeastGolem = player.id === 'beastmaster' && player.isGolem;
         const isBeastTransforming = player.id === 'beastmaster' && player.golemTransforming;
@@ -1584,6 +1586,8 @@
           player.animation.frame = (player.animation.frame + 0.14) % animationFrames.length;
         } else if (player.id === 'stephen' && (player.stephenChargeStart || player.stephenUltimate?.form === 'smoke')) {
           player.animation.frame = (player.animation.frame + 0.12) % animationFrames.length;
+        } else if (basic) {
+          if (now-basic.start>=basic.duration) stickmanAnimator.resetToIdle(player);
         } else if (stickmanAnimator.isAnimationComplete(player, animation.current)) {
           stickmanAnimator.resetToIdle(player);
         } else {
@@ -9100,6 +9104,7 @@
   // ? 靽桀儔嚗溶??曉??急瘜?
   playAnimation(player, animationName) {
     if (player && player.animation) {
+      delete player.animation.basic;
       player.animation.current = animationName;
       player.animation.frame = 0;
     }
@@ -11801,6 +11806,8 @@
                   ? 'gladiatorAttack'
                   : 'attack'
     );
+    // Use the effective interval before firing (the last arrow can trigger a reload).
+    if(player.animation)player.animation.basic={start:now,duration:Math.min(480,this.attackInterval(playerId,now)*.92)};
     const swing = this.spawnCombatFlourish('basic', player, opponent);
     // Preserve the existing range queries, which also update talent zones.
     const reach = ['stephen', 'yanghong', 'fanxiangyu'].includes(player.id)
@@ -11810,7 +11817,7 @@
       swing.reach = player.id === 'shamisen' ? player.attackRange || 200 : reach;
       swing.smoke = player.stephenForm === 'smoke';
       swing.empowered = player.effects.empoweredShot > now;
-      swing.duration = player.isRanged ? 210 : player.isGolem ? 420 : Math.min(360, player.attackSpeed * .64);
+      swing.duration = player.isRanged ? 210 : player.isGolem ? 420 : Math.min(360, this.attackInterval(playerId,now) * .8);
     }
 
     // ? ???餅?嚗撠?撠

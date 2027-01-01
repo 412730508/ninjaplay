@@ -599,8 +599,9 @@ const FighterArt = (() => {
     function arm(k,pose={}){
       const u=pose.upperRotation||0,v=pose.lowerRotation||0;
       const tease=id==='geisha'&&k===1&&(idle||now-form?.kissAt<380);
-      const upper=tease?-.54:leap?-2.31+k*.29:idle?(k===1?-.41:.6):-.76*u*rad-.27*k;
-      const fore=tease?-1.99:leap?-.26:idle?(k===1?(fist?-1.87:-1.05):-.41):-.83*v*rad-.65*k;
+      const rest=idle?1:1-(f.swingWeight??1);
+      const upper=tease?-.54:leap?-2.31+k*.29:rest*(k===1?-.41:.6)-.76*u*rad-.27*k*(1-rest);
+      const fore=tease?-1.99:leap?-.26:rest*(k===1?(fist?-1.87:-1.05):-.41)-.83*v*rad-.65*k*(1-rest);
       tilt(k*12,-36,upper);
       P('M-5 -3L4 -5L7 11L4 21H-4L-7 9Z',civilian?hair:dark);
       if(id==='doton'){

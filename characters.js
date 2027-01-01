@@ -1229,8 +1229,8 @@ const characters = {
         range:320,travel:320,pull:260,damage:9,
         description:'向前擲出 320px 鎖鐮，命中造成 9 點傷害，將敵人拖至身前並點燃追魂鬼火。霸體可抵抗牽引。'},
       ultimate:{code:SKILL_CODES.HELL_GATE,name:'無間墜獄',type:'領域／持續傷害',cooldown:21000,
-        range:170,windup:600,fall:600,duration:5000,damage:10,interval:1250,burn:3,escape:12,
-        description:'結印 0.6 秒後，將身邊 170px 內的敵人拖入地獄，造成 10 點傷害。落地後可自由交戰，5 秒內每 1.25 秒受獄火 3 點。冥忍者累計受到 12 點傷害即提前破界。霸體可抵抗墜獄。'}
+        range:210,windup:400,fall:600,duration:5000,damage:12,interval:1000,burn:4,escape:20,
+        description:'結印 0.4 秒後，將身邊 210px 內的敵人拖入地獄，造成 12 點傷害。落地後可自由交戰，5 秒內每秒受獄火 4 點。冥忍者累計受到 20 點傷害即提前破界。霸體可抵抗墜獄。'}
     }
   },
 

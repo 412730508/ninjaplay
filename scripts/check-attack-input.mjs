@@ -89,3 +89,28 @@ hold.aiController={enabled:true,aiPlayerId:'player2'};
 tap('ArrowUp','ArrowUp'); hold.handleInput();
 assert.equal(hold.cooldowns.player2.attack,0);
 console.log('Single press, OS repeat, lost release and CPU input isolation OK');
+
+// Sampling the attack must be independent of the number of render calls.
+vm.runInContext(readFileSync(new URL('../stickmanAnimator.js',import.meta.url),'utf8'),context);
+const animator=vm.runInContext('new StickmanAnimator()',context);
+for(const id of ['exileblade','azure_disciple','puppeteer','shamisen','ranger','gladiator']){
+  const g=match(id,'katon'),actor=g.players.player1;
+  if(id==='ranger')actor.effects.stealthAttackSpeedBuff=now+5000;
+  if(id==='gladiator')actor.gladiatorBerserkUntil=now+5000;
+  const delay=g.attackInterval('player1',now);
+  g.attack('player1');
+  const {start,duration}=actor.animation.basic;
+  assert.equal(start,now);
+  assert.ok(duration<delay);
+  const frames=animator.animations[actor.animation.current]||animator.animations.idle;
+  const sample=t=>animator.basicPose(frames,t,duration,actor.isRanged);
+  const middle=sample(duration/3);
+  for(const fps of [30,60,120]){
+    for(let t=0;t<duration;t+=1000/fps)assert.ok(Number.isFinite(sample(t).rightArm.upperRotation));
+    assert.deepEqual(sample(duration/3),middle);
+    assert.equal(sample(delay),animator.animations.idle[0]);
+  }
+  g.playAnimation(actor,'attack');
+  assert.equal(actor.animation.basic,undefined);
+}
+console.log('Attack sampling, haste, recovery and skill interruption OK');
