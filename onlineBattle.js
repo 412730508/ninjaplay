@@ -56,6 +56,23 @@ const OnlineBattle=(()=>{
         Object.assign(window,original);
       }
     }
+    // Bake scenery once. Environment particles, arena overrides and attacks
+    // still run at match speed, independently of the video encoder.
+    renderBackground(){
+      const ult=this.gameState.azureUlt;
+      if(ult.player1?.active||ult.player2?.active)return super.renderBackground();
+      const prairie=mapSystem.currentMap==='grassland'&&mapSystem.prairie?.naturalWidth;
+      if(!this.scenery||this.prairie!==prairie){
+        this.prairie=prairie;
+        const layer=this.scenery=document.createElement('canvas');
+        layer.width=this.canvas.width;layer.height=this.canvas.height;
+        const ctx=layer.getContext('2d');
+        ctx.scale(layer.width/this.canvasWidth,layer.height/this.canvasHeight);
+        mapSystem.renderBackground(ctx,this.canvasWidth,this.canvasHeight);
+        particleSystem.setCurrentMap(mapSystem.currentMap);
+      }
+      this.ctx.drawImage(this.scenery,0,0,this.canvasWidth,this.canvasHeight);
+    }
     // Online HUD and results belong to the room, not the local match.
     renderUI(){}
     renderSkillCooldowns(){}

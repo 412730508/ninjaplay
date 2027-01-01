@@ -77,6 +77,7 @@
   function lobby(r){
     const i=r.host?0:1;
     screen('Lobby');
+    connectionStats(r);
     $('Map').value=r.map;
     $('Map').disabled=!r.host||r.ready[0];
     $('Room').textContent=r.code;
@@ -164,8 +165,29 @@
     r.stream?.getTracks().forEach(track=>track.stop());
     r.stream=null;$('Video').srcObject=null;
   }
+  // Prefer adapting resolution over dropping frames on a slow uplink.
+  async function tuneSender(call){
+    const sender=call.peerConnection?.getSenders().find(s=>s.track?.kind==='video');
+    if(!sender)return;
+    try{
+      const params=sender.getParameters();
+      params.degradationPreference='maintain-framerate';
+      if(params.encodings?.length){
+        params.encodings[0].maxBitrate=2400000;
+        params.encodings[0].maxFramerate=60;
+      }
+      await sender.setParameters(params);
+    }catch{/* Some browsers only support their default adaptation policy. */}
+  }
+  function connectionStats(r){
+    let text='Ping '+r.ping+' ms';
+    if(r.match&&r.fps!=null)text+=' · '+r.fps+' FPS';
+    if(r.host&&r.match&&r.remoteFps!=null)text+=' · 訪客 '+r.remoteFps+' FPS';
+    $('Ping').textContent=text;
+  }
   function watchCall(r,call){
     r.call=call;
+    if(r.host)tuneSender(call);
     const lost=()=>{if(session===r&&r.call===call)recover(r)};
     call.on('error',lost);call.on('close',lost);
   }
@@ -192,8 +214,11 @@
     mapSystem.setCurrentMap(r.map);
     if(!r.match){
       particleSystem.reset();
-      r.match=new OnlineBattle($('Canvas'),r.picks,r.host);
-      r.match.video=!r.picks.every(id=>lightweight.includes(id));
+      const canvas=$('Canvas'),video=!r.picks.every(id=>lightweight.includes(id));
+      canvas.width=video?1024:1400;canvas.height=canvas.width/2;
+      r.match=new OnlineBattle(canvas,r.picks,r.host);
+      r.match.ctx.scale(canvas.width/1400,canvas.height/700);
+      r.match.video=video;
     }
     const g=r.match;
     held.clear();r.mask=0;r.lastInput=performance.now();r.done=false;r.lastState=performance.now();
@@ -202,25 +227,55 @@
     $('Video').hidden=r.host||!g.video;$('Canvas').hidden=!$('Video').hidden;
     screen('Arena');message('');modal.scrollTop=0;
     r.waiting=0;
+    let manualTrack;
     if(g.video){
       r.locked=true;r.waiting=performance.now();message('同步戰場畫面中…');
       if(r.host){
         try{
-          r.stream=$('Canvas').captureStream(45);
+          // A separate capture timer can miss frames on high refresh screens.
+          const manual=typeof window.CanvasCaptureMediaStreamTrack?.prototype.requestFrame==='function';
+          r.stream=$('Canvas').captureStream(manual?0:60);
+          if(manual)manualTrack=r.stream.getVideoTracks()[0];
           r.stream.getVideoTracks()[0].contentHint='motion';
         }catch{return closeRoom('無法分享遊戲畫布，請使用新版 Chrome 開啟網頁。')}
       }else send(r,{t:'view'});
     }
     let last=performance.now(),acc=0,lastSend=-100,lastHud=-100;
+    let nextDraw=last,sampleStart=last,draws=0,previousFrames=0;
+    r.fps=r.remoteFps=null;connectionStats(r);
+    const streamed=g.video&&!r.host;
+    function measure(now){
+      draws++;
+      const elapsed=now-sampleStart;
+      if(elapsed<1000)return;
+      let count=draws;
+      if(streamed){
+        const q=$('Video').getVideoPlaybackQuality?.();
+        if(!q)return;
+        const displayed=q.totalVideoFrames-q.droppedVideoFrames;
+        count=Math.max(0,displayed-previousFrames);
+        previousFrames=displayed;
+      }
+      r.fps=Math.round(1000*count/elapsed);
+      draws=0;sampleStart=now;
+      connectionStats(r);
+      if(!r.host)send(r,{t:'fps',value:r.fps});
+    }
     const frame=now=>{
       if(r!==session||!r.match||r.done||r.deadline)return;
+      // Pace high refresh screens without skipping simulation ticks.
+      if(now+0.7<nextDraw&&!g.gameState.winner){
+        r.frame=requestAnimationFrame(frame);return;
+      }
+      nextDraw=Math.max(nextDraw+1000/60,now+1);
       const dt=Math.min(100,Math.max(0,now-last));
       last=now;
       if(r.waiting){
         if(now-r.waiting>16000)return closeRoom('戰場畫面連線逾時，請換個網路再試。');
-        if(r.host)g.simulate(0,()=>g.render());
+        if(r.host&&now-lastHud>=100){g.simulate(0,()=>g.render());manualTrack?.requestFrame();lastHud=now}
         r.frame=requestAnimationFrame(frame);return;
       }
+      measure(now);
       if(r.host){
         if(now-r.lastInput>800)g.input(1,0);
         let packet;
@@ -233,11 +288,12 @@
             hud(r,rows);lastHud=now;
             if(g.video)packet={t:'hud',rows,locked:g.isCountdownBeforeGo(),winner:g.gameState.winner};
           }
-          if(!g.video&&(now-lastSend>=31||g.gameState.winner)){
+          if(!g.video&&(now-lastSend>=15||g.gameState.winner)){
             packet=g.pack();lastSend=now;
           }
         });
-        if(packet&&(r.link?.dataChannel?.bufferedAmount<32768||g.gameState.winner))send(r,packet);
+        manualTrack?.requestFrame();
+        if(packet&&(r.link?.dataChannel?.bufferedAmount<4096||g.gameState.winner))send(r,packet);
       }else{
         if(now-r.lastState>6000)return recover(r);
         if(now-r.lastInput>200){
@@ -276,11 +332,12 @@
     if(m.t==='pong'&&m.n===r.seq){
       const ms=performance.now()-r.sent;
       r.ping=Math.round(ms);r.lastPong=performance.now();
-      $('Ping').textContent='Ping '+r.ping+' ms';return;
+      connectionStats(r);return;
     }
     if(r.host){
+      if(m.t==='fps'&&Number.isInteger(m.value)&&m.value>=0&&m.value<=240)r.remoteFps=m.value;
       if(m.t==='view'&&r.stream&&!r.call)watchCall(r,r.peer.call(r.link.peer,r.stream,{metadata:{seat:r.seat}}));
-      if(m.t==='playing'&&r.call){r.waiting=0;message('')}
+      if(m.t==='playing'&&r.call){r.waiting=0;message('');tuneSender(r.call)}
       if(m.t==='pick'&&!r.match&&roster.includes(m.id)&&typeof m.ready==='boolean'){
         if(!r.ready[1])r.picks[1]=m.id;
         r.ready[1]=m.map===r.map&&m.ready;sync(r);

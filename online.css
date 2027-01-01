@@ -53,3 +53,6 @@
 #duelChoices img{width:clamp(32px,5.6dvh,52px);aspect-ratio:1;object-fit:cover;margin-bottom:2px;image-rendering:pixelated}
 #duel.lobby p,#duel.lobby .duelKeys{margin:5px 0}
 @media(max-width:620px){#duelChoices{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+#duel.playing::backdrop{background:#050a13;backdrop-filter:none}
+#duel.playing #duelPing{font:600 13px/1.4 system-ui;font-variant-numeric:tabular-nums}
