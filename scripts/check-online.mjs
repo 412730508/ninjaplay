@@ -4,7 +4,7 @@ import vm from 'node:vm';
 let now=100000;
 const box=vm.createContext({console,Date:class extends Date{static now(){return now}},
  setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){}});
-for(const file of ['characters','balance','talents','particleSystem','gameEngine','onlineBattle']){
+for(const file of ['venomScale','trio','mask','geisha','chaos','frost','yomi','werewolf','monk','characters','balance','talents','particleSystem','gameEngine','onlineBattle']){
  vm.runInContext(readFileSync(new URL('../'+file+'.js',import.meta.url),'utf8'),box);
 }
 const Round=vm.runInContext('OnlineBattle',box);
@@ -35,3 +35,33 @@ for(const a of ids)for(const b of ids){
  host.gameState.winner='player2';sync();assert.equal(guest.gameState.winner,'player2');
 }
 console.log('Online: 16 matchups, countdown, both directions, tap, guard, cooldowns, invalid snapshot and winner passed.');
+
+box.window=box;
+const fighters=vm.runInContext('Object.keys(characters)',box);
+assert.equal(fighters.length,35);
+for(const id of fighters){
+ const g=round([id,'katon'],true);
+ assert.equal(g.players.player1.id,id);
+}
+const battle=round(['stephen','adjudicator'],true);
+const originalNow=box.Date.now,originalTimeout=box.setTimeout;
+let fires=0;
+battle.simulate(100,()=>box.setTimeout(()=>fires++,200));
+now+=20000; // Lost connection. Wall-clock time must not advance the match.
+battle.simulate(199,()=>{});
+assert.equal(fires,0);
+assert.ok(battle.isCountdownBeforeGo());
+battle.simulate(2702,()=>{});
+assert.equal(fires,1);
+assert.ok(!battle.isCountdownBeforeGo());
+assert.throws(()=>battle.simulate(1,()=>{throw Error('abort')}),/abort/);
+assert.equal(box.Date.now,originalNow);
+assert.equal(box.setTimeout,originalTimeout);
+const releases=[];
+battle.handleInput=battle.update=()=>{};
+battle.releaseStephenCharge=s=>releases.push(s);
+battle._tryReleaseJudgment=s=>releases.push(s);
+battle.input(0,16);battle.input(0,0);battle.input(1,32);
+battle.tick();battle.tick();battle.input(1,0);battle.tick();battle.tick();
+assert.deepEqual(releases,['player1','player2']);
+console.log('Online: full roster, suspended clock, timer cleanup and charge releases passed.');

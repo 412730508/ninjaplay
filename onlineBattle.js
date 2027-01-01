@@ -20,8 +20,41 @@ const OnlineBattle=(()=>{
       this.masks=[0,0];
       this.edges=[0,0];
       this.fx=[];
+      this.previous=[0,0];
+      this.blocked=[0,0];
+      this.time=Date.now();
+      this.jobs=new Map();
+      this.nextJob=0;
       this.received=0;
       this.startCountdown();
+    }
+    // Run engine timers on match time. During reconnect no frames advance.
+    // Keep the overrides synchronous and restore browser timers before any I/O.
+    simulate(dt,draw){
+      this.clockActive=true;this.time+=dt;
+      const original={},now=Date.now;
+      const schedule=(fn,ms,period=0)=>{
+        const id=--this.nextJob;
+        this.jobs.set(id,{fn,due:this.time+(ms||0),period});
+        return id;
+      };
+      const cancel=id=>this.jobs.delete(id);
+      const hooks={setTimeout:(fn,ms)=>schedule(fn,ms),setInterval:(fn,ms)=>schedule(fn,ms,ms||1),
+        clearTimeout:cancel,clearInterval:cancel,requestAnimationFrame:fn=>schedule(()=>fn(performance.now()),1),
+        cancelAnimationFrame:cancel};
+      try{
+        Date.now=()=>this.time;
+        for(const k in hooks){original[k]=window[k];window[k]=hooks[k]}
+        for(const [id,job] of this.jobs){
+          if(job.due>this.time)continue;
+          if(job.period)job.due+=job.period;else this.jobs.delete(id);
+          job.fn();
+        }
+        draw();
+      }finally{
+        Date.now=now;
+        Object.assign(window,original);
+      }
     }
     // Online HUD and results belong to the room, not the local match.
     renderUI(){}
@@ -30,19 +63,30 @@ const OnlineBattle=(()=>{
     executeSkill(side,skill){
       const p=this.players[side],x=p.position.x,d=p.facing;
       super.executeSkill(side,skill);
+      if(this.video)return;
       const travel=p.position.x-x;
       const facing=skill.code===SKILL_CODES.THUNDER_STEP?Math.sign(travel)||d:d;
       this.fx.push([sides.indexOf(side),Number(skill.code===p.skills.ultimate.code),x,facing,travel]);
     }
+    isCountdownBeforeGo(now=this.clockActive?this.time:Date.now()){
+      return super.isCountdownBeforeGo(now);
+    }
     input(i,mask){
-      if(this.isCountdownBeforeGo()||this.gameState.winner)return;
+      if(this.gameState.winner||this.isCountdownBeforeGo())return;
       this.edges[i]|=mask&~this.masks[i];
       this.masks[i]=mask;
     }
     tick(){
       const bind=this.getControlBindings();
       sides.forEach((s,i)=>{
-        const down=this.masks[i],tap=this.edges[i],pressed=this.skillPressed[s];
+        const raw=this.masks[i],pressed=this.skillPressed[s];
+        this.blocked[i]&=raw;
+        if(this.players[s].charm?.end>Date.now())this.blocked[i]|=(raw|this.edges[i])&60;
+        const down=raw&~this.blocked[i],tap=this.edges[i]&~this.blocked[i];
+        const released=this.previous[i]&(~down|tap);
+        if(released&16){this.releaseStephenCharge(s);this.releaseYangCoffee(s)}
+        if(released&32)this._tryReleaseJudgment(s);
+        this.previous[i]=down|tap;
         const keys=i?['arrowleft','arrowright','arrowdown','arrowup']:['a','d','s','w'];
         keys.push(bind[s].normal,bind[s].ultimate);
         keys.forEach((k,j)=>{this.keys[k]=!!((down|tap)&(1<<j))});

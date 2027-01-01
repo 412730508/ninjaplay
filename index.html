@@ -66,7 +66,7 @@
     <link rel="preload" as="image" href="assets/emerald-prairie.webp">
     <link rel="stylesheet" href="ninjaStyles.css?v=petal-1">
     
-    <link rel="stylesheet" href="online.css?v=room1">
+    <link rel="stylesheet" href="online.css?v=room2">
     <!-- 🔍 Canonical URL -->
     <link rel="canonical" href="https://412730508.github.io/ninjaplay/">
 </head>
@@ -2891,16 +2891,17 @@
         </div>
         <section id="duelHome">
             <h2>和朋友打一場</h2>
-            <p>私人房間 · 青翠草原 · 四位忍者</p>
+            <p>私人房間 · 35 位角色 · 5 張戰場</p>
             <button id="duelCreate" class="gold">建立房間</button>
             <form id="duelJoin">
                 <input id="duelCode" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required placeholder="六位數房號" aria-label="六位數房號" autocomplete="off">
                 <button>加入房間</button>
             </form>
-            <p class="duelNote">房主負責遊戲判定，請保持分頁在前景。透過 PeerJS 配對、WebRTC 直接連線，對方可能看見你的網路位址。房號只分享給信任的朋友。</p>
+            <p class="duelNote">房主負責遊戲判定，進階角色會串流遊戲畫布。斷線保留 30 秒，請保持分頁在前景。透過 PeerJS 配對、WebRTC 直接連線，對方可能看見你的網路位址。房號只分享給信任的朋友。</p>
         </section>
         <section id="duelLobby" hidden>
             <div class="duelNumber">房號 <b id="duelRoom"></b><button id="duelCopy">複製</button></div>
+            <label>房主選圖　<select id="duelMap"></select></label>
             <div id="duelSeats"></div>
             <div id="duelChoices" aria-label="選擇你的角色"></div>
             <p id="duelMoves"></p>
@@ -2910,12 +2911,13 @@
         <div id="duelArena" hidden>
             <div id="duelHud"><div></div><div></div></div>
             <canvas id="duelCanvas" width="1400" height="700" aria-label="線上對戰"></canvas>
+            <video id="duelVideo" autoplay muted playsinline hidden aria-label="房主戰況"></video>
             <div id="duelResult" hidden><strong></strong><button class="gold">回到房間</button></div>
         </div>
         <p id="duelMessage" role="status"></p>
         <div class="duelKeys" hidden><b>A D</b> 移動　<b>W</b> 普攻　<b>S</b> 防禦　<b>J / E</b> 小招　<b>K / R</b> 大招</div>
     </dialog>
-    <script src="onlineBattle.js?v=room1"></script>
-    <script src="online.js?v=room1"></script>
+    <script src="onlineBattle.js?v=room2"></script>
+    <script src="online.js?v=room2"></script>
 </body>
 </html>
