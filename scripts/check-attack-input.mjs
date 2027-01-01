@@ -114,3 +114,34 @@ for(const id of ['exileblade','azure_disciple','puppeteer','shamisen','ranger','
   assert.equal(actor.animation.basic,undefined);
 }
 console.log('Attack sampling, haste, recovery and skill interruption OK');
+
+// A basic attack belongs to its actor, never to a second world-space swing.
+vm.runInContext(readFileSync(new URL('../basicAttacks.js',import.meta.url),'utf8'),context);
+const hands=vm.runInContext('BasicAttacks',context);
+const bare=new Set('fujin katon suijin raijin doton kage rei dokusei taijutsu beastmaster exileblade azure_disciple hive mask frost fanxiangyu'.split(' '));
+for(const id of Object.keys(characters)){
+  const g=match(id,'katon'),p=g.players.player1;
+  for(const step of [0,1,2]){
+    g.attack('player1');
+    const action=p.animation.basic;
+    assert.equal(action.step,step,id);
+    assert.equal(g.gameState.combatFlourishes.some(e=>e.kind==='basic'),false,id);
+    for(let i=0;i<=20;i++){
+      const pose=hands.rig(id,action,now+i*action.duration/20,0);
+      assert.equal(pose.fists,bare.has(id),id);
+      if(pose.fists)assert.equal(pose.lead,step===1?-1:1);
+      for(const k of [-1,1]){
+        const grip=k===1?pose.front:pose.back;
+        const {shoulder,upper,fore,length}=hands.joint(k,grip);
+        const x=shoulder-length*(Math.sin(upper)+Math.sin(upper+fore));
+        const y=-36+length*(Math.cos(upper)+Math.cos(upper+fore));
+        assert.ok(Math.hypot(grip.x-x,grip.y-y)<.001,id+' wrist drift');
+      }
+    }
+    now+=g.attackInterval('player1',now)+1;
+  }
+  now+=2000;
+  g.attack('player1');
+  assert.equal(p.animation.basic.step,0,id);
+}
+console.log('35 actor-bound basic attacks, hand selection, wrist positioning and combo reset OK');

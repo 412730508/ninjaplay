@@ -26,7 +26,7 @@ const Chaos=(()=>{
   }
   function play(g,p,card,now,basic){
     if(basic){hand(p).shift();hand(p)}
-    p.lastCard={card,now};
+    p.lastCard={card,now,basic};
     if(p.hp<=0)return;
     if(card==='wing')p.wingUntil=now+p.passive.duration;
     if(card==='heart'){
@@ -133,7 +133,9 @@ const Chaos=(()=>{
   function held(c,p,now){
     const cards=p?.chaosHand||['blade','heart','wing'];
     for(let j=cards.length-1;j>=0;j--)card(c,cards[j],-j*7,-11-j*2,j===0 ? .88 : .65,-.44*j+.2);
-    if(p?.lastCard&&now-p.lastCard.now<440){
+    if(p?.lastCard?.basic&&now-p.lastCard.now<300){
+      card(c,p.lastCard.card,0,-15,1,.1);
+    }else if(p?.lastCard&&!p.lastCard.basic&&now-p.lastCard.now<440){
       const t=(now-p.lastCard.now)/440;
       c.save();c.globalAlpha*=1-t;card(c,p.lastCard.card,18+t*23,-19-33*t,1+t*.4,t*.9);c.restore();
     }

@@ -53,14 +53,18 @@ const FighterArt = (() => {
     const heavy=['hour','gladiator','doton','forgefire','beastmaster','werewolf'].includes(id);
     const robe=['relic','mask','geisha','chaos','frost','yomi','adjudicator','shamisen','rei','puppeteer','suijin','warlock'].includes(id);
     const civilian=['stephen','yanghong','fanxiangyu'].includes(id);
-    const fist=['taijutsu','raijin','azure_disciple','beastmaster','werewolf'].includes(id);
-    const idle=animator.animations.idle.includes(f);
+    const m=BasicAttacks.rig(f.strike?.user==='mask'?'mask':id,f.strike,now,sway);
+    const puppet=f.puppetTarget;
+    const world=puppet&&c.getTransform();
+    const fist=m.fists||id==='werewolf';
+    const idle=f.resting||animator.animations.idle.includes(f);
     const stride=animator.animations.walk.indexOf(f);
+    const held=idle||stride>=0||!!f.strike;
     const phase=stride*2*Math.PI/animator.animations.walk.length;
     const wolf=id==='werewolf';
     const leap=wolf&&form?.wolfLeap,pack=wolf&&form?.wolfPack;
     const howl=pack&&now-pack.start<450;
-    const lean=leap?.dir ? .97 : howl ? -.34 : (wolf ? .23 : 0)+(f.body?.rotation||0)*rad*.72;
+    const lean=leap?.dir ? .97 : howl ? -.34 : (wolf ? .23 : 0)+(held?m.lean:(f.body?.rotation||0)*rad*.72);
     const P=(...args)=>paint(c,...args),D=(...args)=>disc(c,...args);
     const L=(d,h,w=1.6)=>P(d,null,h,w);
     const tilt=(a,b,r=0)=>{c.save();c.translate(a,b);c.rotate(r)};
@@ -499,60 +503,47 @@ const FighterArt = (() => {
       end();
     }
     function weapon(k){
-      if(k<0&&!['exileblade','fujin','kage','gladiator','puppeteer'].includes(id))return;
-      tilt(0,0,k<0?2.72:0);
+      if(fist||k<0&&!['gladiator','puppeteer'].includes(id))return;
+      tilt(0,0,0);
       switch(id){
-        case 'fujin':case 'exileblade':case 'kage':case 'katon':case 'ronin':case 'forgefire':
-          c.rotate(id==='ronin' ? .82 : .57);
-          L('M0 9V-11',ink,6);L('M0 9V-11',mid,3);
+        case 'ronin':case 'forgefire':
+          if(!held)c.rotate(.57);
+          L('M0 15V-11',ink,7);L('M0 15V-11',mid,4);
           if(id==='forgefire'){
-            P('M-9 -8L-13 -51L-4 -48L-2 -67L11 -51L9 -11Z',dark);
-            P('M-6 -11L-10 -45L0 -39L-1 -57L8 -49L5 -12Z',mid,null);
-            L('M-5 -12L-5 -31L0 -25L4 -48L7 -51',light,3);
-          }else if(id==='katon'||id==='ronin'){
-            P('M-3 -8Q-2 -43 7 -62L4 -11L1 -7Z',silver);
-            L('M0 -11L4 -49',id==='katon'?'#ff5126':mid,2.3);
+            const flare=m.action?.third?m.drive:0;
+            c.scale(1+.2*flare,1+flare*.86);
+            P('M-10 -9L-14 -47L-7 -44L-1 -68L9 -46L14 -52L10 -9Z',dark);
+            P('M-7 -11L-10 -43L-4 -38L-1 -62L6 -36L11 -43L6 -11Z','#fc5217',null);
+            tilt(0,-13,.045*flutter);
+            P('M-5 0Q-11 -13 -5 -23L-3 -13L0 -39L6 -18L10 -27L5 0Z','#ffbc30',null);
+            P('M-3 0L1 -22L4 0Z','#fff8ba',null);end();
           }else{
-            P('M-3 -9L-6 -25L3 -39L9 -46L5 -26L3 -12Z',light);
-            P('M-3 -13L-3 -25L6 -40L0 -19Z',mid,null);
-            if(id==='exileblade')P('M6 -42L13 -54L9 -39Z',silver);
+            P('M-3 -8Q-2 -43 7 -62L4 -11L1 -7Z',silver);
+            L('M0 -11L4 -49',mid,2.3);
           }
-          L('M-8 -9H8',ink,6);L('M-7 -9H7',light,3);break;
-        case 'suijin':
-          c.rotate(.29);
-          L('M0 37V-39',ink,6);L('M0 36V-39',hair,2.8);
-          P('M-5 -32Q-20 -42 -5 -56Q-12 -37 1 -38Q10 -38 10 -54Q19 -36 3 -32Z',mid);
-          D(0,-46,6,light);D(-2,-48,2,silver,null);break;
+          L('M-10 -9H10',ink,6);L('M-9 -9H9',light,3);break;
         case 'ranger':
-          L('M-6 -40L-15 0L-6 40',silver,1.2);
+          c.beginPath();c.moveTo(-8,-42);c.lineTo(-8-22*m.draw,0);c.lineTo(-8,42);
+          c.strokeStyle=silver;c.lineWidth=1.2;c.stroke();
+          if(m.draw>.7){
+            c.save();c.globalAlpha*=(m.draw-.7)/.3;
+            L('M-30 0H12',ink,4);L('M-30 0H12',silver,1.8);
+            P('M9 -4L20 0L9 4Z',light);c.restore();
+          }
           P('M-9 -44Q18 -24 6 0Q18 22 -9 44L0 22L1 1L-1 -22Z',light);
           L('M-7 -38Q5 -26 4 -18M-7 39Q4 26 5 16',mid,2);
           gem(5,0,4);break;
-        case 'adjudicator':case 'doton':
-          c.rotate(.6);
+        case 'adjudicator':
+          if(!held)c.rotate(.6);
           L('M0 9V-31',ink,8);L('M0 8V-30',mid,4);
-          if(id==='doton')c.scale(1.35,1.4);
+
           P('M-16 -38L-10 -42L13 -41L17 -35V-22L12 -19H-13L-16 -23Z',dark);
           P('M-15 -36L10 -36L14 -40H-11Z',hair,null);
           L('M-10 -38V-21M11 -38V-21',light,3);gem(0,-29,5);break;
-        case 'yomi':
-          c.rotate(.37);
-          L('M0 10V-42',ink,6);L('M0 9V-43',mid,3);
-          P('M-9 -37L-7 -49L8 -42Q44 -38 40 -5Q28 -29 -9 -30Z',hair);
-          P('M-7 -45L10 -39L27 -28L15 -31L-7 -34Z',mid,null);
-          gem(0,-36,6);
-          for(let i=0;i<4;i++)D(-i*2,11+i*6,3,ink,light,1);
-          if(form?.soulUntil>now){
-            tilt(0,-34+3*flutter);P('M-10 4Q-16 -7 -6 -13L-6 -6Q3 -13 1 -29Q23 -9 10 4Z','#ff4424',light);
-            D(0,-4,6,silver,null);end();
-          }
+        case 'gladiator':case 'scorpion':case 'yomi':
+          BasicAttacks.tether(c,id,k,m,now,mid,light);
+          if(id==='yomi'&&form?.soulUntil>now)D(0,-7,5,'#ff7231',light);
           break;
-        case 'frost':
-          c.rotate(.62);
-          P('M-3 11L-3 -9L-14 -12L-6 -16L0 -47L8 -22L6 -16L15 -11L4 -9L3 10Z',mid);
-          P('M0 -43L5 -19L1 -10L-4 -17Z',light,null);
-          L('M0 -39L0 -14',silver,2);
-          gem(0,-11,5);break;
         case 'chaos':
           Chaos.held(c,form,now);break;
         case 'geisha':
@@ -561,38 +552,37 @@ const FighterArt = (() => {
           L('M0 0L9 -21',ink,8);L('M0 0L9 -21',light,4);P('M7 -17L3 -31L14 -40L11 -30L21 -25L30 -32L25 -19Z',light);break;
         case 'hour':
           P('M-10 -14L5 -18L15 -8L13 7L0 11L-12 5Z',mid);gem(3,-5,8);break;
-        case 'hive':
-          P('M-4 0L3 -17L28 -27L11 -11L5 3Z',light);break;
-        case 'mask':
-          Masks.face(c,0,-10,.64,now);break;
-        case 'rei':case 'warlock':
-          c.translate(7,-14+3*sway);
-          D(0,0,10,mid);D(-1,-1,7,light,null);D(-3,-3,3,silver,null);
-          c.rotate(now*.002);L('M-12 4Q-13 -15 6 -12M12 -4Q13 15 -6 12',light,2);break;
-        case 'dokusei':
-          c.rotate(-.22);L('M-3 0H38',ink,7);L('M-3 0H38',mid,4);L('M12 -2V2M33 -3V3',light,3);break;
-        case 'scorpion':
-          c.rotate(.1*flutter);L('M0 0C24 -24 47 -2 28 16Q9 32 46 28',ink,5);L('M0 0C24 -24 47 -2 28 16Q9 32 46 28',mid,2.5);P('M40 26L55 20L46 32Z',light);break;
-        case 'puppeteer':
-          c.rotate(.15*flutter);
-          L('M-9 -3H10M0 -11V4',ink,5);L('M-9 -3H10M0 -11V4',light,2);
-          L('M-8 -3L-6 23M8 -3L14 27M2 0L3 16',hair,1);
-          gem(14,27,3);break;
-        case 'shamisen':
-          c.rotate(.48);L('M0 12V-55',ink,7);L('M0 12V-55',mid,4);
-          P('M-11 4L7 2L13 7L11 26L-10 27L-15 19Z',hair);
-          D(0,15,7,mid);D(0,15,4,ink);
-          L('M-2 -50V21M2 -50V21',light,1);L('M-6 -53H6M-5 -47H5',light,3);break;
-        case 'gladiator':
-          for(let i=0;i<5;i++){tilt(i*3,i*6,.4*flutter);P('M-3 0Q-3 -5 2 -4L3 2Q3 6 -2 4Z',dark,light,1.5);end()}break;
+        case 'warlock':
+          c.translate(6,-13+2*sway);
+          c.scale(1-m.release,1-m.release);
+          D(0,0,11,dark);D(0,0,9,mid);D(-2,-2,6,light,null);D(-4,-4,2,silver,null);
+          break;
+        case 'puppeteer':{
+          L('M-10 -3H10M0 -11V4',ink,5);L('M-10 -3H10M0 -11V4',light,2);
+          if(puppet){
+            // Map the puppet shoulder into the controller's actual wrist space.
+            const target=c.getTransform().inverse().multiply(world).transformPoint({
+              x:puppet.x+k*6*puppet.facing,y:puppet.y-26});
+            c.beginPath();c.moveTo(k*9,-3);
+            c.quadraticCurveTo(target.x*.5,target.y*.5+12*(1-m.drive),target.x,target.y);
+            c.strokeStyle='#ffe994c9';c.lineWidth=1.2;c.stroke();
+            break;
+          }
+          for(const i of [-1,0,1]){
+            const x=i*9,dx=(k===1?m.drive*48:-m.drive*12)+x,dy=24-28*m.drive;
+            c.beginPath();c.moveTo(x,-3);c.quadraticCurveTo(x+4*sway,15-19*m.drive,dx,dy);
+            c.strokeStyle=hair;c.lineWidth=1.6;c.stroke();
+            gem(dx,dy,3);
+          }
+          break;
+        }
+        case 'shamisen':BasicAttacks.lute(c,m);break;
         case 'stephen':
           if(form==='smoke'){L('M1 0L15 -7',silver,3);D(15,-7,2,'#ff5516');L('M16 -12Q24 -18 14 -24','#fff9',2)}
-          else {L('M0 0L12 -16',silver,5);P('M3 -22Q3 -39 20 -31T24 -14Q17 -8 3 -22Z','#bc4524');L('M9 -25L19 -17M15 -27L22 -22',dark,2)}
+          else {L('M0 0L12 -16',ink,7);L('M0 0L12 -16',silver,4);P('M3 -22Q3 -39 20 -31T24 -14Q17 -8 3 -22Z','#bc4524');L('M9 -25L19 -17M15 -27L22 -22',dark,2)}
           break;
         case 'yanghong':
           P('M-4 -17H14L11 1H0Z',hair);L('M-5 -16H15',dark,5);D(5,-8,4,mid);L('M5 -20Q0 -25 7 -30','#fffc',2);break;
-        case 'fanxiangyu':
-          c.rotate(.24);P('M-5 -19H13V5H-5Z',mid);L('M-2 -16H11M-2 -12H8',silver);gem(4,-5,4);break;
       }
       end();
     }
@@ -600,9 +590,13 @@ const FighterArt = (() => {
       const u=pose.upperRotation||0,v=pose.lowerRotation||0;
       const tease=id==='geisha'&&k===1&&(idle||now-form?.kissAt<380);
       const rest=idle?1:1-(f.swingWeight??1);
-      const upper=tease?-.54:leap?-2.31+k*.29:rest*(k===1?-.41:.6)-.76*u*rad-.27*k*(1-rest);
-      const fore=tease?-1.99:leap?-.26:rest*(k===1?(fist?-1.87:-1.05):-.41)-.83*v*rad-.65*k*(1-rest);
-      tilt(k*12,-36,upper);
+      const hand=k===1?m.front:m.back;
+      const joint=held&&!leap?BasicAttacks.joint(k,hand):null;
+      const upper=joint?joint.upper:tease?-.54:leap?-2.31+k*.29:rest*(k===1?-.41:.6)-.76*u*rad-.27*k*(1-rest);
+      const fore=joint?joint.fore:tease?-1.99:leap?-.26:rest*(k===1?(fist?-1.87:-1.05):-.41)-.83*v*rad-.65*k*(1-rest);
+      const length=joint?.length||19;
+      tilt(joint?.shoulder??k*12,-36,upper);
+      c.save();c.scale(1,length/19);
       P('M-5 -3L4 -5L7 11L4 21H-4L-7 9Z',civilian?hair:dark);
       if(id==='doton'){
         P('M-14 -3L-6 -11L7 -8L13 0L10 13L-4 16L-13 9Z',hair);
@@ -620,13 +614,13 @@ const FighterArt = (() => {
         L('M-10 28L-6 33L10 26',light,2);
         Geisha.flower(c,-4,23,5);
       }
-      tilt(0,19,fore);
+      c.restore();tilt(0,length,fore);
+      c.save();c.scale(1,(joint?length:18)/18);
       L('M0 -1V19',ink,9);L('M0 0V18',dark,6);
       P('M-5 2L6 1L5 14L-4 15Z',fist||heavy?mid:dark);
       L('M-4 5L5 3M-4 13L4 11',light,2.1);
       if(fist)L('M-4 8L4 7',silver,2);
-      tilt(0,18,-upper-fore+(idle?0:-u*.005));
-      if(!idle && k===1 && (id==='doton'||id==='forgefire') && upper+fore>0)c.rotate(.6);
+      c.restore();tilt(0,joint?length:18,-upper-fore+(joint?hand.angle:-u*.005));
       weapon(k);
       D(0,0,fist?8:5,civilian?'#efab78':fist?mid:dark);
       if(fist){
@@ -635,8 +629,8 @@ const FighterArt = (() => {
           P('M1 -6L12 -11L21 -6L11 -5L24 0L10 2L19 9L3 6Z',hair);
           L('M4 -4L13 -7M5 0L15 0M4 3L11 6',light);
         }
-        if(id==='beastmaster')P('M4 -4L17 -7L8 0L19 2L4 6Z',hair);
-        if(id==='azure_disciple'||id==='raijin')P('M0 6L-6 -3L-2 -2L-4 -14L6 0L2 -1Z',light,null);
+        if(id==='doton'||id==='beastmaster')P('M-6 -6L5 -9L10 -4L10 5L4 9L-6 6Z',mid);
+        if(id==='azure_disciple'||id==='raijin')L('M-3 -5L1 -1L-2 0L3 5',light,2);
       }else L('M-2 -2H2',light,1.4);
       end();end();end();
     }
@@ -646,11 +640,15 @@ const FighterArt = (() => {
     tilt(0,idle?sway*1.3:0,lean);cloth();end();
     leg(-1,f.leftLeg);leg(1,f.rightLeg);
     tilt(0,idle?sway*1.3:0,lean);
-    arm(-1,f.leftArm);
+    const over=held&&(id==='shamisen'||id==='ranger'||m.fists||m.lead<0||id==='ronin'||id==='forgefire');
+    if(!over)arm(-1,f.leftArm);
     torso();
     P('M-15 -46L-6 -50L14 -46L12 -39L1 -36L-14 -40Z',civilian?hair:mid);
     L('M-11 -43L0 -40L10 -42',light,2);
-    head();arm(1,f.rightArm);
+    head();
+    if(over&&m.fists&&m.lead===1)arm(-1,f.leftArm);
+    arm(1,f.rightArm);
+    if(over&&(!m.fists||m.lead<0))arm(-1,f.leftArm);
     end();end();
   }
   return {draw,has:id=>Object.hasOwn(palettes,id)};

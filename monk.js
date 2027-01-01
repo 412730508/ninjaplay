@@ -142,10 +142,10 @@ const Temple = (() => {
     line(c,dark,2,0,-49,5,-47,11,-49);
     line(c,dark,1.8,5,-45,6,-45,6,-44);
     for(const k of [-1,1]) {
-      const reach=k===1?punch:0;
-      const fx=wave?(charge?-5+10*k:30+2*k):k===1?21+38*reach+8*rise:-9;
+      const reach=k===(p?.animation?.basic?.step===1?-1:1)?punch:0;
+      const fx=wave?(charge?-5+10*k:30+2*k):k===1?21+32*reach+8*rise:-9+56*reach;
       const fy=wave?(charge?-7+9*k:-11+8*k):guard?-44:-25+k*3-49*rise*(k===1)-reach*7;
-      const ex=wave&&!charge?12:k*16+reach*15,ey=-6-rise*29*(k===1);
+      const ex=wave&&!charge?12:k*16+reach*(k===1?15:35),ey=-6-18*reach-rise*29*(k===1);
       line(c,dark,5,k*8,-28,ex,ey,fx,fy);
       line(c,k===1?'#ffebbf':robe,10,k*8,-28,(k*8+ex)*.5,(-28+ey)*.5);
       line(c,gold,8,fx+(ex-fx)*.19,fy+(ey-fy)*.19,fx+(ex-fx)*.4,fy+(ey-fy)*.4);

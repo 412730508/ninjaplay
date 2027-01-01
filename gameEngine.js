@@ -1202,10 +1202,14 @@
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      if (effect.kind === 'basic' || effect.kind === 'basicHit') {
-        const detail = typeof particleSystem === 'undefined' || particleSystem.maxParticles > 44;
-        const draw = effect.kind === 'basic' ? BasicAttacks.swing : BasicAttacks.impact;
-        draw(ctx, effect, progress, detail);
+      if (effect.kind === 'basicHit') {
+        if(progress<0){ctx.restore();return true}
+        const contact=this.players[effect.hitSide];
+        if(contact){
+          effect.targetX=contact.position.x;
+          effect.targetY=contact.position.y-30;
+        }
+        BasicAttacks.impact(ctx,effect,progress);
         ctx.restore();
         return true;
       }
@@ -1411,10 +1415,14 @@
         
         const basic=animation.basic;
         const pose=basic && stickmanAnimator.basicPose(animationFrames,now-basic.start,basic.duration,player.isRanged);
-        const currentFrame = player.charm?.moving
+        if(pose && pose.swingWeight!==undefined)pose.strike=basic;
+        let currentFrame = player.charm?.moving
           ? stickmanAnimator.animations.walk[Math.floor(Date.now()/85)%stickmanAnimator.animations.walk.length]
           : pose || animationFrames[Math.floor(animation.frame) % animationFrames.length];
         
+        if(player.id==='puppeteer'&&this.gameState.puppet[playerId]?.active){
+          currentFrame={...currentFrame,puppetTarget:this.gameState.puppet[playerId],resting:animation.current==='idle'};
+        }
         const isBeastGolem = player.id === 'beastmaster' && player.isGolem;
         const isBeastTransforming = player.id === 'beastmaster' && player.golemTransforming;
 
@@ -1517,7 +1525,7 @@
               player.position.y + knockupOffsetY,
               currentFrame,
               player.maskForm?.id || player.id,
-              player.facing,
+              basic?.facing || player.facing,
               1,
               (player.id === 'geisha' || player.id === 'chaos' || player.id === 'yomi' || player.id === 'werewolf' || player.id === 'venomscale' || player.id === 'monk') ? player : player.stephenForm
             );
@@ -1616,7 +1624,7 @@
         if (now - (player.shamisenAmbientRenderAt || 0) >= 33) {
           player.shamisenAmbientRenderAt = now;
           this.renderShamisenAmbient(player, playerId);
-          this.renderShamisenPluck(player);
+
         }
       }
       
@@ -1874,38 +1882,15 @@
       const puppet = this.gameState.puppet[pid];
       if (!puppet || !puppet.active) return;
 
-      // Chakra thread lines (from player hands to puppet)
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255, 215, 0, 0.6)';
-      ctx.lineWidth = 1;
-      ctx.setLineDash([4, 4]);
-      const offset = Math.sin(now * 0.005) * 3;
-      // Left thread
-      ctx.beginPath();
-      ctx.moveTo(player.position.x - 8 * player.facing, player.position.y - 35);
-      ctx.quadraticCurveTo(
-        (player.position.x + puppet.x) / 2, player.position.y - 50 + offset,
-        puppet.x - 5 * puppet.facing, puppet.y - 30
-      );
-      ctx.stroke();
-      // Right thread
-      ctx.beginPath();
-      ctx.moveTo(player.position.x + 8 * player.facing, player.position.y - 35);
-      ctx.quadraticCurveTo(
-        (player.position.x + puppet.x) / 2, player.position.y - 45 - offset,
-        puppet.x + 5 * puppet.facing, puppet.y - 30
-      );
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
-
       // Draw puppet as a smaller, purplish stickman
       ctx.save();
       ctx.globalAlpha = 0.85;
       if (typeof stickmanAnimator !== 'undefined' && stickmanAnimator) {
         const animation = player.animation || { current: 'idle', frame: 0 };
         const animFrames = stickmanAnimator.animations[animation.current] || stickmanAnimator.animations.idle;
-        const frame = animFrames[Math.floor(animation.frame) % animFrames.length];
+        const frame=animation.basic
+          ? {...animFrames[0],strike:animation.basic}
+          : animFrames[Math.floor(animation.frame)%animFrames.length];
         ctx.translate(puppet.x, puppet.y);
         ctx.scale(0.75, 0.75);
         ctx.translate(-puppet.x, -puppet.y);
@@ -11806,21 +11791,23 @@
                   ? 'gladiatorAttack'
                   : 'attack'
     );
-    // Use the effective interval before firing (the last arrow can trigger a reload).
-    if(player.animation)player.animation.basic={start:now,duration:Math.min(480,this.attackInterval(playerId,now)*.92)};
-    const swing = this.spawnCombatFlourish('basic', player, opponent);
-    // Preserve the existing range queries, which also update talent zones.
-    const reach = ['stephen', 'yanghong', 'fanxiangyu'].includes(player.id)
-      ? (player.id === 'stephen' ? player.attackRange || 55 : 75) : this.getMeleeRange(player);
-    if (swing) {
-      swing.ambush = ambush;
-      swing.reach = player.id === 'shamisen' ? player.attackRange || 200 : reach;
-      swing.smoke = player.stephenForm === 'smoke';
-      swing.empowered = player.effects.empoweredShot > now;
-      swing.duration = player.isRanged ? 210 : player.isGolem ? 420 : Math.min(360, this.attackInterval(playerId,now) * .8);
+    // Track the gesture on the actor. No independent world-space swing sprite.
+    const interval=this.attackInterval(playerId,now);
+    const anim=player.animation;
+    const step=anim?.chainUntil>=now ? (anim.chainStep+1)%3 : 0;
+    const dx=opponent.position.x-player.position.x;
+    const reach=['stephen','yanghong','fanxiangyu'].includes(player.id)
+      ? (player.id==='stephen' ? player.attackRange||55 : 75) : this.getMeleeRange(player);
+    const swing={user:player.id,start:now,duration:Math.min(480,interval*.92),step,
+      reach:player.id==='shamisen'?player.attackRange||200:reach,
+      facing:!player.isRanged&&Math.abs(dx)<=reach ? Math.sign(dx)||player.facing : player.facing};
+    if(anim){
+      anim.basic=swing;
+      anim.chainUntil=now+interval+280;
+      anim.chainStep=step;
     }
+    if(player.isGolem)player.golemAttackStart=now;
 
-    // ? ???餅?嚗撠?撠
     if (player.isRanged) {
       // ?弩 銵憟???銵敶?撠
       if (player.id === 'warlock') {
@@ -11896,7 +11883,7 @@
     }
 
 
-    // Shamisen: Rhythm-based ranged note projectile
+    // Pipa: circular sound wave on the pluck beat.
     if (player.id === 'shamisen') {
       const lastAttackTime = player.effects.shamisenLastAttackTime || 0;
       const timeDiff = now - lastAttackTime;
@@ -11911,7 +11898,7 @@
         noteDamage = passive.perfectDamage;
         this.addVisualEffect(player.position.x, player.position.y - 50, 'perfect_pitch', '🎶');
         this.addCombatLog(player.name + ' 觸發完美絕對音律！', playerId, 'status');
-        if (swing) swing.perfect = true;
+        swing.perfect = true;
       }
 
       // Every fourth pluck is an accent beat. It intentionally uses a fixed
@@ -11936,7 +11923,7 @@
       this.damageEnemyPuppetInArea(playerId, player.position.x, player.position.y,
         player.attackRange || 200, noteDamage);
       if (dist <= (player.attackRange || 200)) {
-        const damageResult = this.dealDamage(opponent, noteDamage, playerId, { basicVisual: true });
+        const damageResult = this.dealDamage(opponent, noteDamage, playerId, { basicVisual: true, handHit:true });
         if (damageResult && damageResult.hit) {
           if (isPerfectPitch && passive) {
             const kbDir = opponent.position.x > player.position.x ? 1 : -1;
@@ -11962,7 +11949,7 @@
         }
       }
 
-      if (swing) swing.accent = isFourthBeat;
+      swing.accent = isFourthBeat;
       return;
     }
     // ?? Check melee attack vs enemy minions (independent of opponent distance)
@@ -12030,10 +12017,9 @@
 
     const distance = Math.abs(player.position.x - opponent.position.x);
     const meleeRange = this.getMeleeRange(player) + (isForgeFireThirdStrike ? (player.passive?.thirdStrikeRangeBonus || 80) : 0);
-    if (swing) {
-      swing.third = isForgeFireThirdStrike;
-      swing.reach = meleeRange;
-    }
+    swing.third=isForgeFireThirdStrike;
+    swing.reach=meleeRange;
+    if(Math.abs(dx)<=meleeRange&&dx)swing.facing=Math.sign(dx);
     const targetBonusRadius = Math.max(0, this.getCollisionRadius(opponent, 40) - 40);
     if (distance > meleeRange + targetBonusRadius) {
       if(player.id==='geisha'){
@@ -12051,22 +12037,6 @@
     
     // ?爸 撌函??嚗?喳?????0.3蝘?蝯??瑕拿
     if (player.id === 'beastmaster' && player.isGolem) {
-      const handPos = this.getGolemHandPosition(player);
-      
-      // 閮??格韏瑕???靘芋???思蝙??
-      player.golemAttackStart = now;
-      
-      // ?格撘抒?閬死??
-      this.gameState.effects.push({
-        type: 'golem_swing',
-        x: player.position.x,
-        y: player.position.y,
-        facing: player.facing,
-        startTime: now,
-        duration: 350
-      });
-      
-      // ?⊿敺桅?
       this.triggerCameraShake(4, 150);
       
       // 0.3蝘?蝯??瑕拿
@@ -12111,7 +12081,6 @@
 
     if (isForgeFireThirdStrike) {
       damage = player.passive?.thirdStrikeDamage || 9;
-      this.addVisualEffect(player.position.x + player.facing * 55, player.position.y - 25, 'fire_sword_wave', '🔥');
       this.addCombatLog(`${player.name} 第三擊火焰劍氣！`, playerId, 'skill');
     }
     
@@ -12229,7 +12198,7 @@
       // ?餅??????
       const whipDir = Math.sign(opponent.position.x - player.position.x) || player.facing;
       player.facing = whipDir;
-      if (swing) swing.facing = whipDir;
+      swing.facing = whipDir;
     }
     
     if (damageResult.hit) {
@@ -15088,7 +15057,7 @@
         // ?弩 銵憟???敶銝?- ?貉???
         if (projectile.type === 'bloodBolt') {
           this.addCombatLog(`靈爆符命中敵人！`, ownerSide, 'damage');
-          this.dealDamage(target, projectile.damage, ownerSide, { basicVisual: true });
+          this.dealDamage(target, projectile.damage, ownerSide, { basicVisual: true, handHit:true });
           // 鋡怠??貉?嚗?餃銝剖?敺?HP
           this.applyBloodHeal(projectile.owner, projectile.owner.attackHeal || 0, ownerSide);
           this.addVisualEffect(projectile.x, projectile.y, 'hit', '💥');
@@ -15742,7 +15711,7 @@
     }
     
     // 嚙踢??閫貊???
-    this.triggerHitFlash(target);
+    if(!options.isBasicAttack&&!options.handHit)this.triggerHitFlash(target);
     
     // ? ?萄遣憓撥?賭葉?寞?
     const isBasicVisual = options.isBasicAttack || options.basicVisual || options.acidTick;
@@ -15756,7 +15725,7 @@
     
     // ? ?萄遣???頠楚?寞?
     const comboCount = this.gameState.comboCount[comboAttackerId] || 1;
-    if (comboCount >= 3 && typeof particleSystem !== 'undefined' && particleSystem && particleSystem.createComboTrail) {
+    if (!options.isBasicAttack && !options.handHit && comboCount >= 3 && typeof particleSystem !== 'undefined' && particleSystem && particleSystem.createComboTrail) {
       particleSystem.createComboTrail(target.position.x, target.position.y, comboCount);
     }
     
@@ -15769,7 +15738,15 @@
     if (!options.waveTick && !options.acidTick && attacker && attacker !== target) {
       const kind = isBasicVisual ? 'basicHit' : 'impact';
       const impact = this.spawnCombatFlourish(kind, attacker, target, damage >= 15 ? 1.45 : damage >= 10 ? 1.15 : 0.9);
-      if (impact && kind === 'basicHit') impact.duration = 195;
+      if (impact && kind === 'basicHit') {
+        impact.duration=155;
+        if(options.isBasicAttack&&!attacker.isRanged&&attacker.animation?.basic){
+          const swing=attacker.animation.basic;
+          impact.facing=swing.facing;
+          impact.startTime+=Math.min(135,swing.duration*(['forgefire','adjudicator','hour','doton'].includes(attacker.id) ? .3 : .19));
+          impact.hitSide=target===this.players.player1?'player1':'player2';
+        }
+      }
     }
     result.hit = true;
     this.dropYangCoin(attacker, target);
@@ -17235,78 +17212,6 @@
       }
 
       // ?爸 撌函?格撘抒??寞?
-      if (effect.type === 'golem_swing') {
-        const elapsed = now - effect.startTime;
-        const progress = Math.min(elapsed / effect.duration, 1);
-        const facing = effect.facing;
-        const cx = effect.x + facing * 30;
-        const cy = effect.y - 40;
-        
-        ctx.save();
-        
-        // ?格撘抒?嚗?銝?銝?嚗?
-        const swingAngle = -Math.PI * 0.6 + progress * Math.PI * 1.0;
-        const armLength = 70;
-        const fistX = cx + Math.cos(swingAngle * facing) * armLength * facing;
-        const fistY = cy + Math.sin(swingAngle) * armLength;
-        
-        // ?格頠楚撘?
-        if (progress < 0.8) {
-          ctx.globalAlpha = 0.5 * (1 - progress);
-          ctx.strokeStyle = '#FF8A65';
-          ctx.lineWidth = 8 * (1 - progress);
-          ctx.shadowColor = '#FF5722';
-          ctx.shadowBlur = 15;
-          ctx.beginPath();
-          const startAngle = -Math.PI * 0.6;
-          const endAngle = startAngle + progress * Math.PI * 1.0;
-          if (facing > 0) {
-            ctx.arc(cx, cy, armLength, startAngle, endAngle);
-          } else {
-            ctx.arc(cx, cy, armLength, Math.PI - endAngle, Math.PI - startAngle);
-          }
-          ctx.stroke();
-        }
-        
-        // ?喲
-        ctx.globalAlpha = 1 - progress * 0.5;
-        ctx.fillStyle = '#5D4037';
-        ctx.shadowColor = '#FF6E40';
-        ctx.shadowBlur = 12;
-        ctx.beginPath();
-        ctx.arc(fistX, fistY, 10 + (1 - progress) * 4, 0, Math.PI * 2);
-        ctx.fill();
-        
-        // 銵?瘜ｇ??桀摨??
-        if (progress > 0.6) {
-          const impactProgress = (progress - 0.6) / 0.4;
-          const impactRadius = 30 + impactProgress * 40;
-          ctx.globalAlpha = 0.4 * (1 - impactProgress);
-          ctx.strokeStyle = '#FFAB91';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.arc(fistX, fistY, impactRadius, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        
-        // ?格憸典?蝺?
-        for (let i = 0; i < 4; i++) {
-          const lineProgress = Math.max(0, progress - i * 0.06);
-          if (lineProgress <= 0 || lineProgress >= 0.9) continue;
-          const lineAngle = -Math.PI * 0.6 + lineProgress * Math.PI * 1.0;
-          const lx = cx + Math.cos(lineAngle * facing) * (armLength + 10 + i * 8) * facing;
-          const ly = cy + Math.sin(lineAngle) * (armLength + 10 + i * 8);
-          ctx.globalAlpha = 0.3 * (1 - lineProgress);
-          ctx.fillStyle = '#BCAAA4';
-          ctx.beginPath();
-          ctx.arc(lx, ly, 2, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        
-        ctx.restore();
-      }
-
-      // ?? 撅?繚銝??蝺??
       if (effect.type === 'iaiSlashLine') {
         const elapsed = now - effect.startTime;
         const fadeProgress = elapsed / effect.duration;
@@ -18146,51 +18051,6 @@
       ctx.fillStyle = 'rgba(255,255,255,0.30)';
       ctx.fillText('450~600ms', px, barY - 6);
     }
-
-    ctx.restore();
-  }
-
-  // *** Shamisen: String pluck VFX when note spawns ***
-  renderShamisenPluck(player) {
-    const ctx = this.ctx;
-    const now = Date.now();
-    const lastAttack = player.effects.shamisenLastAttackTime || 0;
-    const timeSince = now - lastAttack;
-
-    // Show pluck vibration for 200ms after attack
-    if (timeSince > 200) return;
-
-    const px = player.position.x;
-    const py = player.position.y;
-    const facing = player.facing || 1;
-    const progress = timeSince / 200;
-    const amplitude = (1 - progress) * 6;
-    const freq = 30;
-
-    ctx.save();
-    ctx.translate(px + facing * 15, py - 10);
-
-    // Three vibrating strings
-    ctx.lineWidth = 1;
-    for (let s = -1; s <= 1; s++) {
-      const stringAlpha = 0.6 * (1 - progress);
-      ctx.strokeStyle = `rgba(255, 215, 0, ${stringAlpha})`;
-      ctx.beginPath();
-      for (let t = 0; t < 12; t++) {
-        const sx = t * (20 / 11) - 10;
-        const sy = s * 4 + Math.sin(t * (20 / 11) * freq * 0.1 + now * 0.05) * amplitude * (1 - Math.abs(t - 5.5) / 5.5);
-        if (t === 0) ctx.moveTo(sx, sy);
-        else ctx.lineTo(sx, sy);
-      }
-      ctx.stroke();
-    }
-
-    // Pluck spark at string center
-    const sparkAlpha = 0.8 * (1 - progress);
-    ctx.fillStyle = `rgba(255, 255, 200, ${sparkAlpha})`;
-    ctx.beginPath();
-    ctx.arc(0, 0, 3 * (1 - progress), 0, Math.PI * 2);
-    ctx.fill();
 
     ctx.restore();
   }

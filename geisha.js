@@ -104,7 +104,7 @@ const Geisha=(()=>{
   }
   function fan(c,p,now){
     const flirt=now-p?.kissAt<420;
-    const swipe=now-p?.fanAt<280?Math.sin((now-p.fanAt)*Math.PI/280):0;
+    const swipe=!p?.animation?.basic&&now-p?.fanAt<280?Math.sin((now-p.fanAt)*Math.PI/280):0;
     c.save();c.translate(flirt?-12:0,flirt?-9:2);c.rotate(flirt?-.11:.5+swipe*.93);
     paint(c,'M-24 -15Q0 -46 24 -15L9 -6Q0 -15 -9 -6Z',red,ink,2);
     paint(c,'M-21 -17Q0 -39 21 -17L14 -12Q0 -28 -14 -12Z',cream);

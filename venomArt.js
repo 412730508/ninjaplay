@@ -97,8 +97,8 @@ const VenomArt = (() => {
       }
     }
     for(const side of [-1,1]){
-      const wrist=neckX+(1-t)*(side*18+strike*21)+t*(side*13-10*walk*side);
-      const wy=guard&&!form?-85:neckY+(1-t)*(41-29*strike)+t*(-neckY-5* Math.max(0,-side*walk)-3);
+      const wrist=neckX+(1-t)*(side*18+strike*21)+t*(side*13-10*walk*side+strike*(side>0?24:4));
+      const wy=guard&&!form?-85:neckY+(1-t)*(41-29*strike)+t*(-neckY-5* Math.max(0,-side*walk)-3-strike*(side>0?28:6));
       limb(c,neckX-4,neckY+5,neckX+side*16-8*t,neckY+20-t*10,wrist,wy,4+2*t,side<0?moss:jade);
       if(!form){
         disk(c,neckX+side*8,neckY+8,6,moss,ink);
