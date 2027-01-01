@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+let now=100000;
+const box=vm.createContext({console,Date:class extends Date{static now(){return now}},
+ setInterval(){},clearInterval(){},setTimeout(){},clearTimeout(){}});
+for(const file of ['characters','balance','talents','particleSystem','gameEngine','onlineBattle']){
+ vm.runInContext(readFileSync(new URL('../'+file+'.js',import.meta.url),'utf8'),box);
+}
+const Round=vm.runInContext('OnlineBattle',box);
+const round=(ids,host)=>new Round({getContext(){return {}}},ids,host);
+const ids=['fujin','katon','suijin','raijin'];
+for(const a of ids)for(const b of ids){
+ const host=round([a,b],true),guest=round([a,b],false);
+ const p=host.players.player1,v=host.players.player2;
+ const sync=()=>guest.receive(JSON.parse(JSON.stringify(host.pack())),22);
+ const step=()=>{now+=17;host.tick();sync()};
+ host.input(0,2);step();assert.equal(p.position.x,150);
+ now+=3100;host.input(0,2);host.input(1,1);step();
+ assert.ok(p.position.x>150&&v.position.x<1250);
+ host.input(0,0);host.input(1,0);step();
+ const x=v.position.x;step();assert.equal(v.position.x,x);
+ p.position.x=600;v.position.x=650;
+ const hp=p.hp;
+ host.input(1,8);host.input(1,0);step();
+ assert.ok(p.hp<hp);assert.equal(guest.players.player1.hp,p.hp);
+ assert.equal(guest.players.player2.animation.basic.step,0);
+ host.input(0,4);step();assert.equal(guest.isPlayerDefending('player1'),true);
+ host.input(0,0);step();assert.equal(guest.isPlayerDefending('player1'),false);
+ host.input(1,16);host.input(1,0);step();
+ assert.ok(guest.cooldowns.player2.normal>0);
+ const prev=guest.players.player1.hp;
+ guest.receive({...host.pack(),actors:[['idle',[Number.NaN]]]},0);
+ assert.equal(guest.players.player1.hp,prev);
+ host.gameState.winner='player2';sync();assert.equal(guest.gameState.winner,'player2');
+}
+console.log('Online: 16 matchups, countdown, both directions, tap, guard, cooldowns, invalid snapshot and winner passed.');
